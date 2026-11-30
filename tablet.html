@@ -2279,9 +2279,16 @@
         if (el('f-att-notes')) el('f-att-notes').value = att ? cleanNotesText(att.notes || '') : '';
         if (el('f-notes-author')) el('f-notes-author').innerHTML = renderAuthorBadgeHTML(window._tbCurNotesMeta);
 
-        // 作業種別 AM / PM
-        var rawAm = rep ? (rep.workTypeId || rep.workAM) : (att ? att.workTypeId : (sc ? sc.workTypeId : ''));
-        var rawPm = rep ? (rep.workTypeIdPm || rep.workPM) : (att ? (att.workTypeIdPm || att.workTypeId) : (sc ? sc.workTypeIdPm : ''));
+        // 作業種別 AM / PM（日報テーブルにworkTypeIdPmカラムがないため、rep → att → 利用者スケジュール(sc) の順にフォールバック）
+        var rawAm = (rep && (rep.workTypeId || rep.workAM)) ||
+          (att && att.workTypeId) ||
+          (sc && sc.workTypeId) ||
+          (user && user.workTypeId) || '';
+        var rawPm = (rep && (rep.workTypeIdPm || rep.workPM)) ||
+          (att && att.workTypeIdPm) ||
+          (sc && sc.workTypeIdPm) ||
+          (user && user.workTypeIdPm) ||
+          rawAm || '';
 
         if (el('f-work-am')) el('f-work-am').value = resolveWtId(rawAm);
         if (el('f-work-pm')) el('f-work-pm').value = resolveWtId(rawPm);
@@ -2445,8 +2452,8 @@
         var transport = el('f-transport').value;
         var selAm = el('f-work-am').value;
         var selPm = el('f-work-pm').value;
-        var amTypeId = (selAm && selAm !== 'none') ? selAm : null;
-        var pmTypeId = (selPm && selPm !== 'none') ? selPm : null;
+        var amTypeId = selAm ? (selAm === 'none' ? 'none' : selAm) : null;
+        var pmTypeId = selPm ? (selPm === 'none' ? 'none' : selPm) : null;
 
         var userObj = USERS.find(function (u) { return String(u.id) === String(userId); });
 
