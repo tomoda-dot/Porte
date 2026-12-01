@@ -11450,6 +11450,7 @@ async function loadE(){
     var grandCount=0, grandAmount=0;
     var grandDeductCount=0, grandDeductAmt=0;
     var grandNextCount=0, grandNextAmt=0;
+    var grandTransferCount=0, grandTransferAmt=0;
     var grandDailyCount=0, grandDailyAmt=0;
 
     users.forEach(function(u){
@@ -11479,7 +11480,10 @@ async function loadE(){
             if(pmKey === '当日払い'){
               grandDailyCount += bCount;
               grandDailyAmt += bCount * bentoPrice;
-            } else if(pmKey === '月末締め翌月払い' || pmKey === '月末締め翌月払い（振込）'){
+            } else if(pmKey === '月末締め翌月払い（振込）'){
+              grandTransferCount += bCount;
+              grandTransferAmt += bCount * bentoPrice;
+            } else if(pmKey === '月末締め翌月払い'){
               grandNextCount += bCount;
               grandNextAmt += bCount * bentoPrice;
             } else {
@@ -11517,6 +11521,8 @@ async function loadE(){
       grandDeductAmt: grandDeductAmt,
       grandNextCount: grandNextCount,
       grandNextAmt: grandNextAmt,
+      grandTransferCount: grandTransferCount,
+      grandTransferAmt: grandTransferAmt,
       grandDailyCount: grandDailyCount,
       grandDailyAmt: grandDailyAmt,
       yStr: yStr,
@@ -11534,6 +11540,9 @@ async function loadE(){
       var filtered = ctx.summaryList;
       if(curFilter !== 'all'){
         filtered = ctx.summaryList.filter(function(item){
+          if(curFilter === '振込以外'){
+            return item.pmLabel !== '月末締め翌月払い（振込）';
+          }
           if(curFilter === '月末締め翌月払い（振込）'){
             return item.pmLabel === '月末締め翌月払い（振込）';
           }
@@ -11560,6 +11569,7 @@ async function loadE(){
       h += '  <label for="bento-filter-pm-select" style="font-size:13px;font-weight:700;color:var(--pri);margin-bottom:0">💳 支払方法で絞り込み:</label>';
       h += '  <select id="bento-filter-pm-select" onchange="window._bentoPmFilter=this.value;renderBentoSummaryView()" style="padding:6px 14px;font-size:13px;font-weight:700;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer">';
       h += '    <option value="all"'+(curFilter==='all'?' selected':'')+'>すべての支払方法（全体表示）</option>';
+      h += '    <option value="振込以外"'+(curFilter==='振込以外'?' selected':'')+'>振込以外（別会計を除外）</option>';
       h += '    <option value="月末締め翌月払い（振込）"'+(curFilter==='月末締め翌月払い（振込）'?' selected':'')+'>月末締め翌月払い（振込）</option>';
       h += '    <option value="月末締め翌月払い"'+(curFilter==='月末締め翌月払い'?' selected':'')+'>月末締め翌月払い</option>';
       h += '    <option value="当日払い"'+(curFilter==='当日払い'||curFilter==='当日'?' selected':'')+'>当日払い</option>';
@@ -11570,10 +11580,11 @@ async function loadE(){
       // 売上計上サマリー
       h += '<div class="no-print" style="margin-bottom:20px">';
       h += '<div style="font-size:14px;font-weight:700;color:var(--pri);margin-bottom:10px">📊 売上計上サマリー（'+ctx.yStr+'年'+ctx.mStr+'月分 全体）</div>';
-      h += '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px">';
+      h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px">';
       h += '<div style="background:#f5f0ea;padding:12px;border-radius:8px;text-align:center"><div style="font-size:11px;color:var(--sub)">昼食売上総額</div><div style="font-size:20px;font-weight:800;color:var(--pri)">¥'+ctx.grandAmount.toLocaleString()+'</div><div style="font-size:10px;color:#888">（全'+ctx.grandCount+'食）</div></div>';
       h += '<div style="background:#e8f5e9;padding:12px;border-radius:8px;text-align:center"><div style="font-size:11px;color:#2e7d32">工賃控除分</div><div style="font-size:18px;font-weight:700;color:#2e7d32">¥'+ctx.grandDeductAmt.toLocaleString()+'</div><div style="font-size:10px;color:#666">（'+ctx.grandDeductCount+'食）</div></div>';
-      h += '<div style="background:#e3f2fd;padding:12px;border-radius:8px;text-align:center"><div style="font-size:11px;color:#1565c0">翌月請求分</div><div style="font-size:18px;font-weight:700;color:#1565c0">¥'+ctx.grandNextAmt.toLocaleString()+'</div><div style="font-size:10px;color:#666">（'+ctx.grandNextCount+'食）</div></div>';
+      h += '<div style="background:#e3f2fd;padding:12px;border-radius:8px;text-align:center"><div style="font-size:11px;color:#1565c0">翌月請求分（現金）</div><div style="font-size:18px;font-weight:700;color:#1565c0">¥'+ctx.grandNextAmt.toLocaleString()+'</div><div style="font-size:10px;color:#666">（'+ctx.grandNextCount+'食）</div></div>';
+      h += '<div style="background:#f3e5f5;padding:12px;border-radius:8px;text-align:center;border:1px solid #ce93d8"><div style="font-size:11px;color:#6a1b9a;font-weight:700">翌月振込分（別会計）</div><div style="font-size:18px;font-weight:700;color:#6a1b9a">¥'+ctx.grandTransferAmt.toLocaleString()+'</div><div style="font-size:10px;color:#666">（'+ctx.grandTransferCount+'食）</div></div>';
       h += '<div style="background:#fff3e0;padding:12px;border-radius:8px;text-align:center"><div style="font-size:11px;color:#e65100">当日精算分</div><div style="font-size:18px;font-weight:700;color:#e65100">¥'+ctx.grandDailyAmt.toLocaleString()+'</div><div style="font-size:10px;color:#666">（'+ctx.grandDailyCount+'食）</div></div>';
       h += '</div></div>';
 
@@ -13225,7 +13236,7 @@ async function dlCSV(){try{
     var bentoPriceB=Number(S.settings.bentoPrice)||100;
     var usersB=S.users.filter(function(u){return isUserActive(u,eM);});
     var curFilter = window._bentoPmFilter || 'all';
-    var csvB='対象月,サービス種別,氏名,支払方法,食数,単価,売上金額,工賃控除食数,翌月請求食数,当日精算食数\n';
+    var csvB='対象月,サービス種別,氏名,支払方法,食数,単価,売上金額,工賃控除食数,翌月請求食数(現金),翌月振込食数(別会計),当日精算食数\n';
     var totalCB=0, totalAB=0;
     usersB.forEach(function(u){
       var recs=attB.filter(function(a){return String(a.userId)===u.id&&['出席','遅刻','早退'].indexOf(a.status)>=0;});
@@ -13257,19 +13268,24 @@ async function dlCSV(){try{
       pmKeys.forEach(function(pmKey){
         var cnt = pmMap[pmKey];
         if(cnt > 0){
-          if(curFilter !== 'all' && curFilter !== pmKey) return;
+          if(curFilter === '振込以外'){
+            if(pmKey === '月末締め翌月払い（振込）') return;
+          } else if(curFilter !== 'all' && curFilter !== pmKey){
+            return;
+          }
           var amt = cnt * bentoPriceB;
           var bcDeduct = pmKey === '工賃払い' ? cnt : 0;
-          var bcNext = (pmKey === '月末締め翌月払い' || pmKey === '月末締め翌月払い（振込）') ? cnt : 0;
+          var bcNext = pmKey === '月末締め翌月払い' ? cnt : 0;
+          var bcTransfer = pmKey === '月末締め翌月払い（振込）' ? cnt : 0;
           var bcDaily = pmKey === '当日払い' ? cnt : 0;
-          csvB += eM+','+(u.serviceType||'就労B型')+','+u.name+','+pmKey+','+cnt+','+bentoPriceB+','+amt+','+bcDeduct+','+bcNext+','+bcDaily+'\n';
+          csvB += eM+','+(u.serviceType||'就労B型')+','+u.name+','+pmKey+','+cnt+','+bentoPriceB+','+amt+','+bcDeduct+','+bcNext+','+bcTransfer+','+bcDaily+'\n';
           totalCB += cnt;
           totalAB += amt;
         }
       });
     });
     var sumTitle = curFilter === 'all' ? '合計' : '合計('+curFilter+')';
-    csvB += sumTitle+',-,-,-,'+totalCB+','+bentoPriceB+','+totalAB+',-,-,-\n';
+    csvB += sumTitle+',-,-,-,'+totalCB+','+bentoPriceB+','+totalAB+',-,-,-,-\n';
     var bB=new Blob(['\uFEFF'+csvB],{type:'text/csv'});var urB=URL.createObjectURL(bB);var aB=document.createElement('a');aB.href=urB;
     var fNameCSV = curFilter === 'all' ? ('昼食利用集計表_'+eM+'.csv') : ('昼食利用集計表_'+curFilter+'_'+eM+'.csv');
     aB.download=fNameCSV;aB.click();
