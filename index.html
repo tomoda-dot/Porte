@@ -7454,6 +7454,7 @@ function checkKaikin(u, allAtt, ym, closedDays){
   var todayStr=today();
   closedDays = closedDays || [];
   var expected=0, okDays=0, ngDays=0, pending=0, ngReason='';
+  var hasAdjOff=allAtt.some(function(a){return String(a.userId)===String(u.id)&&String(a.date||'').indexOf(ym)===0&&a.status==='調整休';});
   for(var d=1;d<=dim;d++){
     var ds=ym+'-'+String(d).padStart(2,'0');
     if(!isUserActive(u,ds)) continue;
@@ -7466,8 +7467,10 @@ function checkKaikin(u, allAtt, ym, closedDays){
 
     var rec=allAtt.find(function(a){return String(a.userId)===String(u.id)&&String(a.date)===ds;});
     
-    // 調整休の場合は予定数(expected)にカウントしない（利用除外扱い）
+    // 調整休の場合は予定数(expected)にカウントしない（ただし調整休がある月は皆勤対象外）
     if(rec && rec.status==='調整休'){
+      hasAdjOff=true;
+      if(!ngReason) ngReason=ds+' 調整休';
       continue;
     }
 
@@ -7494,8 +7497,8 @@ function checkKaikin(u, allAtt, ym, closedDays){
       if(!ngReason) ngReason=ds+' '+rec.status;
     }
   }
-  // 皆勤条件: NG日数が0、かつ記録済みの日が1日以上ある
-  var isKaikin=ngDays===0&&okDays>0&&pending===0;
+  // 皆勤条件: 調整休がないこと、NG日数が0、かつ記録済みの日が1日以上ある
+  var isKaikin=!hasAdjOff&&ngDays===0&&okDays>0&&pending===0;
   return {kaikin:isKaikin, expected:expected, ok:okDays, ng:ngDays, pending:pending, reason:ngReason};
 }
 var KAIKIN_BONUS=Number(S.settings.kaikinBonus)||0; // 旧互換用、手当設定に移行

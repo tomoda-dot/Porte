@@ -1030,6 +1030,7 @@ function _checkKaikin(user, allAtt, ym) {
   var p = ym.split('-'); var y = Number(p[0]), m = Number(p[1]);
   var dim = new Date(y, m, 0).getDate();
   var ok = 0, ng = 0, hasExpected = false;
+  var hasAdjOff = recs.some(function (r) { return String(r.date || '').indexOf(ym) === 0 && r.status === '調整休'; });
   for (var d = 1; d <= dim; d++) {
     var ds = ym + '-' + String(d).padStart(2, '0');
     var eff = user;
@@ -1042,12 +1043,12 @@ function _checkKaikin(user, allAtt, ym) {
     if (sd.indexOf(dow) < 0) continue;
     hasExpected = true;
     var rec = recs.find(function (r) { return String(r.date) === ds; });
-    if (rec && rec.status === '調整休') continue;
+    if (rec && rec.status === '調整休') { hasAdjOff = true; continue; }
     if (rec && ['欠席', '体調不良', '通院'].indexOf(rec.status) >= 0) { ng++; continue; }
     if (rec && _isAttend(rec)) { ok++; } else { ng++; }
   }
   if (!hasExpected) return { kaikin: false, ok: 0, ng: 0 };
-  return { kaikin: ng === 0 && ok > 0, ok: ok, ng: ng };
+  return { kaikin: !hasAdjOff && ng === 0 && ok > 0, ok: ok, ng: ng };
 }
 
 async function _calcAttendanceList(ym) {
