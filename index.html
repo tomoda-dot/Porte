@@ -11739,7 +11739,40 @@ async function loadE(){
     if(!isCurrent()) return;
     renderBentoSummaryView();
   } else if(eT==='invoice'||eT==='receipt'||eT==='bentoReceipt'||eT==='proxyReceipt'){
-    var activeUsers=S.users.filter(function(u){return isUserActive(u,eM);}).sort(function(a,b){var ae=a.userStatus==='利用終了'?1:0;var be=b.userStatus==='利用終了'?1:0;return ae-be;});
+    var proxyServiceYM = '';
+    var proxyPrRecs = null;
+    var activeUsers;
+    if(eT === 'proxyReceipt'){
+      showLoading('e-c','サービス提供月の利用実績を確認中...');
+      var _emP0 = eM.split('-');
+      var _emY0 = parseInt(_emP0[0], 10);
+      var _emM0 = parseInt(_emP0[1], 10);
+      var _defSY0 = _emM0 === 1 ? _emY0 - 1 : _emY0;
+      var _defSM0 = _emM0 === 1 ? 12 : _emM0 - 1;
+      proxyServiceYM = _defSY0 + '-' + (_defSM0 < 10 ? '0' + _defSM0 : _defSM0);
+      var _svcAtt = [];
+      try { _svcAtt = await cachedGas('getAttendance', proxyServiceYM) || []; } catch(e) { _svcAtt = []; }
+      if(!isCurrent()) return;
+      proxyPrRecs = [];
+      try { proxyPrRecs = await gas('getProxyReceipts', proxyServiceYM) || []; } catch(e) { proxyPrRecs = []; }
+      if(!isCurrent()) return;
+      var _svcUserIds = {};
+      _svcAtt.forEach(function(a){
+        if(!a || !a.userId) return;
+        var st = a.status || '';
+        if(['出席','遅刻','早退'].indexOf(st) >= 0 || a.absenceAddon === true || a.absenceAddon === 'true'){
+          _svcUserIds[String(a.userId)] = true;
+        }
+      });
+      proxyPrRecs.forEach(function(r){
+        if(r && r.userId) _svcUserIds[String(r.userId)] = true;
+      });
+      activeUsers = S.users.filter(function(u){
+        return !!_svcUserIds[String(u.id)];
+      }).sort(function(a,b){var ae=a.userStatus==='利用終了'?1:0;var be=b.userStatus==='利用終了'?1:0;return ae-be;});
+    } else {
+      activeUsers=S.users.filter(function(u){return isUserActive(u,eM);}).sort(function(a,b){var ae=a.userStatus==='利用終了'?1:0;var be=b.userStatus==='利用終了'?1:0;return ae-be;});
+    }
     if(window._ePayFilter === undefined) window._ePayFilter = 'all';
     var curPayFilter = window._ePayFilter || 'all';
 
@@ -11790,7 +11823,10 @@ async function loadE(){
 
     if(!uid){
       if(!isCurrent()) return;
-      document.getElementById('e-c').innerHTML=userSelHtml+'<div style="text-align:center;padding:40px;color:var(--sub)">利用者を選択してください</div>';
+      var emptyMsg = (eT === 'proxyReceipt' && displayUsers.length === 0)
+        ? ('サービス提供月（' + proxyServiceYM.replace('-', '年') + '月）の利用実績がある利用者がいません')
+        : '利用者を選択してください';
+      document.getElementById('e-c').innerHTML=userSelHtml+'<div style="text-align:center;padding:40px;color:var(--sub)">'+emptyMsg+'</div>';
       return;
     }
     showLoading('e-c','データを読み込み中...');
@@ -11865,9 +11901,12 @@ async function loadE(){
       while(rdDt.getDay()===0||rdDt.getDay()===6||rdClosed.indexOf(rdDt.toISOString().slice(0,10))>=0)rdDt.setDate(rdDt.getDate()+1);
       var defRY=rdDt.getFullYear();var defRM=rdDt.getMonth()+1;var defRD=rdDt.getDate();
 
-      // 既存レコード取得
-      var prRecs=[];try{prRecs=await gas('getProxyReceipts',serviceYM);}catch(e){}
-      if(!isCurrent()) return;
+      // 既存レコード取得（先頭で取得済みのものを再利用）
+      var prRecs = Array.isArray(proxyPrRecs) ? proxyPrRecs : [];
+      if(!Array.isArray(proxyPrRecs)){
+        try{prRecs=await gas('getProxyReceipts',serviceYM);}catch(e){}
+        if(!isCurrent()) return;
+      }
       var pr=null;for(var pi=0;pi<prRecs.length;pi++){if(prRecs[pi].userId===uid){pr=prRecs[pi];break;}}
 
       // copay解析(ユーザー情報から)
