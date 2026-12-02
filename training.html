@@ -1704,10 +1704,12 @@
 
     // ─── カテゴリ別・検証済みYouTube研修動画マップ ───────────
     var CATEGORY_VERIFIED_VIDEOS = {
+      '身体拘束廃止・防止': 'https://www.youtube.com/watch?v=U5DBEouTQu8',
       '身体拘束適正化': 'https://www.youtube.com/watch?v=U5DBEouTQu8',
       '感染対策': 'https://www.youtube.com/watch?v=t52Y1C9azOU',
       'BCP研修・訓練': 'https://www.youtube.com/watch?v=KNNmN8Y998A',
       '障害者虐待防止': 'https://www.youtube.com/watch?v=4_mGm7Vllv0',
+      '意思決定支援（ガイドライン第2版）': 'https://www.youtube.com/watch?v=0KL_R8ZMQ9U',
       'ハラスメント防止': 'https://www.youtube.com/watch?v=Vf0TjgzTzyA',
       '衛生管理・HACCP': 'https://www.youtube.com/watch?v=gZgnoHRPEVc',
       '防災訓練': 'https://www.youtube.com/watch?v=rCubdoOMY9M',
@@ -1735,10 +1737,10 @@
       { id: 'Nh9hiuaUxXY', category: 'ハラスメント防止', badge: '🏛️ 東京都 公式', title: 'ハラスメント防止対策「指導とパワハラの違いを理解する」', author: '東京都 Tokyo Metropolitan Gov' },
       { id: 'jbad9s1i018', category: 'ハラスメント防止', badge: '🏢 社会福祉法人研修', title: '現場のハラスメント防止研修 ～怒りに気づき、自分を守る力を育てる～', author: '社会福祉法人 恵愛会' },
 
-      // 4. 身体拘束適正化（スピーチロック・3要件）
-      { id: 'U5DBEouTQu8', category: '身体拘束適正化', badge: '📚 法定研修教材', title: '【身体拘束廃止シリーズ 第３弾】言葉の拘束（スピーチロック）防止研修', author: '介護スキル研究所' },
-      { id: 'AEyCWpHIdhY', category: '身体拘束適正化', badge: '📚 法定研修教材', title: 'その声かけ、スピーチロックかもしれません｜言葉で縛らない支援の基本', author: '介護スキル研究所' },
-      { id: 'Fys7qku3s50', category: '身体拘束適正化', badge: '📚 法定研修教材', title: '【法定研修 身体拘束の排除】「縛らないケア」の実践と組織的アプローチ', author: 'パワポレクTV' },
+      // 4. 身体拘束廃止・防止（スピーチロック・3要件）
+      { id: 'U5DBEouTQu8', category: '身体拘束廃止・防止', badge: '📚 法定研修教材', title: '【身体拘束廃止シリーズ 第３弾】言葉の拘束（スピーチロック）防止研修', author: '介護スキル研究所' },
+      { id: 'AEyCWpHIdhY', category: '身体拘束廃止・防止', badge: '📚 法定研修教材', title: 'その声かけ、スピーチロックかもしれません｜言葉で縛らない支援の基本', author: '介護スキル研究所' },
+      { id: 'Fys7qku3s50', category: '身体拘束廃止・防止', badge: '📚 法定研修教材', title: '【法定研修 身体拘束の排除】「縛らないケア」の実践と組織的アプローチ', author: 'パワポレクTV' },
 
       // 5. 障害者虐待防止（通所・就労継続支援編）
       { id: '4_mGm7Vllv0', category: '障害者虐待防止', badge: '📚 障害福祉専門', title: '【障害福祉法定研修】虐待防止研修 通所サービス編（就労継続支援・生活介護）', author: '介護スキル研究所' },
@@ -1763,8 +1765,8 @@
       {
         id: '202611_restraint_speechlock',
         month: '11月',
-        category: '身体拘束適正化',
-        title: '第2回 身体拘束適正化研修「言葉の拘束（スピーチロック）防止と現場での代替支援事例」',
+        category: '身体拘束廃止・防止',
+        title: '第2回 身体拘束廃止・防止研修「言葉の拘束（スピーチロック）防止と現場での代替支援事例」',
         isCurrent: true,
         dueText: '2026-11-30',
         desc: '「ちょっと待って」「座ってて」「触らないで」など、言葉によって行動を制限するスピーチロックの弊害を理解し、現場で相手に寄り添う代替支援と言い換えの工夫を習得します。',
@@ -1883,8 +1885,8 @@
       {
         id: '202702_restraint_case',
         month: '2月',
-        category: '身体拘束適正化',
-        title: '第3回 身体拘束適正化研修「身体拘束廃止の組織的取り組みとヒヤリハット分析」',
+        category: '身体拘束廃止・防止',
+        title: '第3回 身体拘束廃止・防止研修「身体拘束廃止の組織的取り組みとヒヤリハット分析」',
         isCurrent: false,
         dueText: '2027-02-28',
         desc: 'ヒヤリハット報告から身体拘束リスクを予見し、指針の見直しと環境調整によって未然に防ぐ組織マネジメントを学びます。',
@@ -1920,14 +1922,14 @@
             q: '【第3問】支援中に「この対応、もしかして拘束に近いかも」と疑問を感じた場合の適切な行動はどれですか？',
             choices: [
               '他のスタッフもやっているので、何も言わずに見過ごす。',
-              '身体拘束適正化委員会やミーティングで率直に共有し、チームでより良い支援方法を話し合う。',
+              '身体拘束廃止・防止委員会やミーティングで率直に共有し、チームでより良い支援方法を話し合う。',
               '自分の気のせいだと割り切って忘れる。'
             ],
             ans: 1,
             exp: '正解！些細な違和感を率直に共有できる「心理的安全性の高い職場風土」が、身体拘束や虐待の芽を摘む最大の防御策です。'
           },
           {
-            q: '【第4問】身体拘束適正化指針の見直しに関する説明として、正しいものはどれですか？',
+            q: '【第4問】身体拘束廃止・防止指針の見直しに関する説明として、正しいものはどれですか？',
             choices: [
               '一度作成した指針は法改正がない限り変更してはならない。',
               '定期的に委員会で見直しを行い、研修を通じて全職員に周知徹底することが義務付けられている。',
@@ -2181,12 +2183,16 @@
         var savedCourses = await getStorageData('porte_training_courses', null);
         if (savedCourses && Array.isArray(savedCourses) && savedCourses.length > 0) {
           TRAINING_COURSES = savedCourses;
-          // 既存のクイズが空のコースに初期クイズがあれば補完
+          // 既存のクイズが空のコースに初期クイズがあれば補完 ＋ 令和9年度改定の名称変更互換
           TRAINING_COURSES.forEach(function (tc) {
+            if (tc.category === '身体拘束適正化') tc.category = '身体拘束廃止・防止';
             var defMatch = DEFAULT_COURSES.find(function (dc) { return dc.id === tc.id; });
             if (defMatch && (!tc.quizzes || tc.quizzes.length === 0) && defMatch.quizzes && defMatch.quizzes.length > 0) {
               tc.quizzes = JSON.parse(JSON.stringify(defMatch.quizzes));
               tc.keypoints = defMatch.keypoints.slice();
+            }
+            if ((!tc.checklist || tc.checklist.length === 0) && defMatch && defMatch.checklist) {
+              tc.checklist = defMatch.checklist.slice();
             }
           });
         }
@@ -2214,6 +2220,7 @@
         _committeeMinutes = Array.isArray(rawMinutes) ? rawMinutes : [];
         _committeeMinutes.forEach(function (m) {
           if (m.attendees) m.attendees = m.attendees.replace(/木中静香/g, '太中静香');
+          if (m.category === '身体拘束適正化委員会') m.category = '身体拘束廃止・防止委員会';
         });
       } catch (e) {
         console.warn('loadAllTrainingData error:', e);
@@ -3136,6 +3143,21 @@
         h += '</div>';
       }
 
+      // 2.5 実践・セルフチェック項目（checklistがある場合）
+      if (_curTraining.checklist && _curTraining.checklist.length > 0) {
+        h += '<div class="keypoints-box" style="background:#f3f9f5;border-color:#a5d6a7;">';
+        h += '  <div class="keypoints-title" style="color:#1b5e20;">✅ 現場実践・セルフチェック項目（確認しながらチェックしてください）</div>';
+        h += '  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">';
+        _curTraining.checklist.forEach(function (chk, cIdx) {
+          h += '    <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.55;color:#222;cursor:pointer;background:#fff;border:1px solid #c8e6c9;border-radius:8px;padding:8px 10px;">';
+          h += '      <input type="checkbox" class="training-self-chk" data-chk-idx="' + cIdx + '" style="margin-top:3px;width:16px;height:16px;accent-color:#2e7d32;flex-shrink:0;">';
+          h += '      <span>' + esc(chk) + '</span>';
+          h += '    </label>';
+        });
+        h += '  </div>';
+        h += '</div>';
+      }
+
       // 3. 理解度チェッククイズ
       if (_curTraining.quizzes && _curTraining.quizzes.length > 0) {
         h += '<div class="section-title"><span>📝 理解度確認ミニクイズ（全' + _curTraining.quizzes.length + '問）</span></div>';
@@ -3319,7 +3341,7 @@
     var _calFY = 2026;
     var _activeAssignMonth = '11月';
     var _wizMode = 'kenshu'; // 'kenshu' | 'iinkai'
-    var _wizFilterCat = '身体拘束適正化';
+    var _wizFilterCat = '身体拘束廃止・防止';
     var _wizMaterialMode = 'video'; // 'video' | 'slide_only'
     var _wizAiThemes = [];
     var _wizVideoCandidates = [];
@@ -3331,16 +3353,17 @@
     // ① 法定必須研修・訓練（運営基準義務・全5項目）
     var MANDATORY_CATEGORIES = [
       { cat: '障害者虐待防止', label: '🛡️ 障害者虐待防止' },
-      { cat: '身体拘束適正化', label: '🗣️ 身体拘束適正化' },
+      { cat: '身体拘束廃止・防止', label: '🗣️ 身体拘束廃止・防止' },
       { cat: '感染対策', label: '❄️ 感染症・食中毒対策' },
       { cat: 'BCP研修・訓練', label: '🌸 BCP研修・訓練' },
       { cat: '防災訓練', label: '🚒 非常災害・防災訓練' }
     ];
 
-    // ② 準必須・推奨研修（資質向上・他法令対応・全6項目）
+    // ② 準必須・推奨研修（資質向上・他法令対応・令和9年度改定対応・全7項目）
     var RECOMMENDED_CATEGORIES = [
+      { cat: '意思決定支援（ガイドライン第2版）', label: '🧭 意思決定支援（ガイドライン第2版）' },
+      { cat: 'ハラスメント防止', label: '🤝 ハラスメント防止（カスハラ含む）' },
       { cat: '個人情報保護', label: '🔒 個人情報保護・秘密保持' },
-      { cat: 'ハラスメント防止', label: '🤝 ハラスメント防止' },
       { cat: '衛生管理・HACCP', label: '☕ 食品衛生・HACCP' },
       { cat: '人権擁護・接遇マナー', label: '🌱 人権擁護・接遇マナー' },
       { cat: '事故防止・ヒヤリハット', label: '⚠️ 事故防止・ヒヤリハット' },
@@ -3371,13 +3394,13 @@
       { month: '4月', category: '障害者虐待防止', angle: '【④ 作業支援・経済的虐待防止編】', title: '障害者虐待防止研修「就労継続支援B型における工賃・金銭管理と自己決定の尊重」', desc: '作業の強要や不当なペナルティ、本人の同意なき金銭管理などの防止と、本人の意思決定を支える関わり方を学びます。', ytQuery: '障害福祉 虐待防止 就労継続支援 権利擁護' },
       { month: '10月', category: '障害者虐待防止', angle: '【⑤ 職場風土・チーム相談編】', title: '障害者虐待防止研修「孤立やストレスを抱え込まない心理的安全性とチーム連携」', desc: '支援の悩みや違和感を1人で抱え込まず、終礼やカンファレンスで率直にSOSを出せる職場づくりを実践します。', ytQuery: '障害者虐待防止 風通しのよい職場づくり 研修' },
 
-      // 2. 身体拘束適正化（6切り口）
-      { month: '8月', category: '身体拘束適正化', angle: '【① 原則・例外3要件編】', presetKey: 'restraint_basic', title: '身体拘束適正化研修「身体拘束廃止の基本原則・3つのロックと緊急やむを得ない3要件」', desc: 'フィジカル・ドラッグ・スピーチの3つのロックの弊害と、切迫性・非代替性・一時性の厳格な要件を学びます。', ytQuery: '障害福祉 身体拘束廃止 3要件 法定研修' },
-      { month: '11月', category: '身体拘束適正化', angle: '【② スピーチロック基本編】', presetKey: 'speechlock', title: '身体拘束適正化研修「言葉の拘束（スピーチロック）の弊害と尊厳を守る声かけ」', desc: '「ちょっと待って」「座ってて」「触らないで」が利用者に与える不安・パニックのメカニズムを理解します。', ytQuery: 'スピーチロック 身体拘束 言葉の拘束 福祉研修' },
-      { month: '11月', category: '身体拘束適正化', angle: '【③ 作業現場・言い換え実践編】', title: '身体拘束適正化研修「珈琲作業・多忙時の『ちょっと待って』を防ぐ具体的言い換えワーク」', desc: '計量や焙煎など手が離せない場面で、行動を制止せず具体的な見通し（「あと3分で終わるので伺いますね」等）を伝える実践演習です。', ytQuery: 'スピーチロック 言い換え 声かけ 介護福祉' },
-      { month: '2月', category: '身体拘束適正化', angle: '【④ 環境調整・代替支援編】', title: '身体拘束適正化研修「立ち歩きや不穏の『背景にある理由』を探るアセスメントと環境調整」', desc: 'なぜ席を立つのか（疲労・トイレ・音や光の刺激・作業負荷）を分析し、拘束や制止に頼らない環境調整を学びます。', ytQuery: '身体拘束 代替ケア 環境調整 アセスメント 研修' },
-      { month: '2月', category: '身体拘束適正化', angle: '【⑤ ヒヤリハット・組織実践編】', presetKey: 'restraint_case', title: '身体拘束適正化研修「ヒヤリハット分析から学ぶ身体拘束の未然防止と組織的アプローチ」', desc: '日常の「これくらいなら…」というヒヤリハットをチームで共有し、指針の見直しと改善につなげる手順を学びます。', ytQuery: '身体拘束適正化 ヒヤリハット 縛らないケア 研修' },
-      { month: '8月', category: '身体拘束適正化', angle: '【⑥ パニック・クールダウン支援編】', title: '身体拘束適正化研修「パニック・不穏時の安全確保と身体拘束に頼らないクールダウン支援」', desc: '感情が高ぶった利用者様に対し、力や言葉で抑え込むのではなく安心できるスペース誘導と静かな見守りで落ち着きを取り戻す支援を学びます。', ytQuery: '障害福祉 パニック対応 クールダウン 強度行動障害 研修' },
+      // 2. 身体拘束廃止・防止（6切り口）
+      { month: '8月', category: '身体拘束廃止・防止', angle: '【① 原則・例外3要件編】', presetKey: 'restraint_basic', title: '身体拘束廃止・防止研修「身体拘束廃止の基本原則・3つのロックと緊急やむを得ない3要件」', desc: 'フィジカル・ドラッグ・スピーチの3つのロックの弊害と、切迫性・非代替性・一時性の厳格な要件を学びます。', ytQuery: '障害福祉 身体拘束廃止 3要件 法定研修' },
+      { month: '11月', category: '身体拘束廃止・防止', angle: '【② スピーチロック基本編】', presetKey: 'speechlock', title: '身体拘束廃止・防止研修「言葉の拘束（スピーチロック）の弊害と尊厳を守る声かけ」', desc: '「ちょっと待って」「座ってて」「触らないで」が利用者に与える不安・パニックのメカニズムを理解します。', ytQuery: 'スピーチロック 身体拘束 言葉の拘束 福祉研修' },
+      { month: '11月', category: '身体拘束廃止・防止', angle: '【③ 作業現場・言い換え実践編】', title: '身体拘束廃止・防止研修「珈琲作業・多忙時の『ちょっと待って』を防ぐ具体的言い換えワーク」', desc: '計量や焙煎など手が離せない場面で、行動を制止せず具体的な見通し（「あと3分で終わるので伺いますね」等）を伝える実践演習です。', ytQuery: 'スピーチロック 言い換え 声かけ 介護福祉' },
+      { month: '2月', category: '身体拘束廃止・防止', angle: '【④ 環境調整・代替支援編】', title: '身体拘束廃止・防止研修「立ち歩きや不穏の『背景にある理由』を探るアセスメントと環境調整」', desc: 'なぜ席を立つのか（疲労・トイレ・音や光の刺激・作業負荷）を分析し、拘束や制止に頼らない環境調整を学びます。', ytQuery: '身体拘束 代替ケア 環境調整 アセスメント 研修' },
+      { month: '2月', category: '身体拘束廃止・防止', angle: '【⑤ ヒヤリハット・組織実践編】', presetKey: 'restraint_case', title: '身体拘束廃止・防止研修「ヒヤリハット分析から学ぶ身体拘束の未然防止と組織的アプローチ」', desc: '日常の「これくらいなら…」というヒヤリハットをチームで共有し、指針の見直しと改善につなげる手順を学びます。', ytQuery: '身体拘束廃止・防止 ヒヤリハット 縛らないケア 研修' },
+      { month: '8月', category: '身体拘束廃止・防止', angle: '【⑥ パニック・クールダウン支援編】', title: '身体拘束廃止・防止研修「パニック・不穏時の安全確保と身体拘束に頼らないクールダウン支援」', desc: '感情が高ぶった利用者様に対し、力や言葉で抑え込むのではなく安心できるスペース誘導と静かな見守りで落ち着きを取り戻す支援を学びます。', ytQuery: '障害福祉 パニック対応 クールダウン 強度行動障害 研修' },
 
       // 3. 感染対策（5切り口）
       { month: '6月', category: '感染対策', angle: '【① 標準予防策・手指衛生編】', presetKey: 'infection_summer', title: '感染対策研修「標準予防策（スタンダード・プレコーション）と正しい手洗い・手指消毒」', desc: 'すべての人の体液・排泄物に感染リスクがある前提で動く標準予防策と、20秒以上のアルコール消毒・手洗い手順を徹底します。', ytQuery: '厚生労働省 障害福祉 感染症対策 手洗い 標準予防策' },
@@ -3410,7 +3433,7 @@
       // 7. ハラスメント防止（5切り口）
       { month: '6月', category: 'ハラスメント防止', angle: '【① パワハラ3要素・基本編】', presetKey: 'harassment', title: 'ハラスメント防止研修「パワハラ・セクハラの定義と『業務指導』と『ハラスメント』の境界線」', desc: 'パワハラの3要素を理解し、人格否定ではなく「具体的な行動・手順」に焦点を当てた適切な指導方法を学びます。', ytQuery: '障害福祉 ハラスメント防止 職員研修 厚生労働省' },
       { month: '6月', category: 'ハラスメント防止', angle: '【② 心理的安全性・言葉遣い編】', title: '職場環境改善研修「スタッフ同士の敬意あるコミュニケーションと相談しやすい心理的安全性」', desc: '忙しい時こそお互いに「ありがとう」「お疲れ様」と声をかけ合い、新人や他職種が質問しやすい温かい職場風土を作ります。', ytQuery: '心理的安全性 ハラスメント防止 コミュニケーション 研修' },
-      { month: '6月', category: 'ハラスメント防止', angle: '【③ カスハラ・外部対応編】', title: 'ハラスメント防止研修「カスタマーハラスメント・過度な要求への組織的対応と職員保護」', desc: '外部や取引先・関係者からの不当な言動や過度な要求に対し、職員1人で抱え込まず管理者が組織として守る手順を確認します。', ytQuery: '厚生労働省 カスタマーハラスメント 介護 福祉 研修' },
+      { month: '6月', category: 'ハラスメント防止', angle: '【③ カスタマーハラスメント（障害特性配慮）編】', presetKey: 'customer_harassment', title: 'ハラスメント防止研修「カスタマーハラスメント対策と障害特性への配慮・組織的職員保護」', desc: '改正労働施策総合推進法・運営基準のカスハラ対策義務化を踏まえ、利用者の障害特性や行動の背景を十分に考慮した慎重な対応（安易な利用拒否・契約解除の防止）と、職員を守る組織体制・チェック項目を学びます。', ytQuery: '厚生労働省 カスタマーハラスメント 障害福祉 研修' },
       { month: '6月', category: 'ハラスメント防止', angle: '【④ 無意識の偏見（アンコンシャスバイアス）編】', title: 'ハラスメント防止研修「『男だから・女だから・経験が浅いから』の思い込み（アンコンシャスバイアス）への気づき」', desc: '無意識の決めつけや不機嫌ハラスメント（フキハラ）を振り返り、誰もが働きやすいチームづくりを学びます。', ytQuery: 'アンコンシャスバイアス ハラスメント防止 研修' },
       { month: '6月', category: 'ハラスメント防止', angle: '【⑤ 相談窓口・不利益取扱い禁止編】', title: 'コンプライアンス研修「ハラスメント相談時のプライバシー保護と不利益取扱いの絶対禁止」', desc: '職場で困りごとやハラスメントを見聞きした際の相談ルートと、相談者の秘密厳守・迅速な環境改善フローを確認します。', ytQuery: '職場 ハラスメント 相談対応 厚生労働省 研修' },
 
@@ -3440,7 +3463,14 @@
       { month: '7月', category: '障害特性・就労支援', angle: '【② 精神障害・気分変動への寄り添い編】', title: '就労支援スキル研修「統合失調症・うつ病・双極性障害の特性理解と疲労・体調サインの早期察知」', desc: '睡眠リズムや表情・作業ペースの変化から不調のサインに早く気づき、無理のない休憩提案や作業量調整を行う支援を学びます。', ytQuery: '精神障害 就労継続支援 支援方法 体調管理 研修' },
       { month: '8月', category: '障害特性・就労支援', angle: '【③ 知的障害・わかりやすい作業指導編】', title: '職業指導スキル研修「作業工程の細分化（スモールステップ）と自信を育てるポジティブフィードバック」', desc: '複雑な作業を1つずつのシンプルな工程に分け、できたことを具体的に褒めて作業意欲と定着を高める指導法を習得します。', ytQuery: '就労継続支援B型 作業指導 スモールステップ 研修' },
       { month: '11月', category: '障害特性・就労支援', angle: '【④ 個別支援計画とアセスメント連動編】', title: '支援記録・アセスメント研修「日々の作業観察・面談から『強み（ストレングス）』を見つける支援記録の書き方」', desc: '「できなかったこと」ではなく「どうすればできたか・本人の強み」に着目し、個別支援計画の目標達成につなげる記録法を学びます。', ytQuery: '福祉 支援記録 書き方 ストレングス アセスメント 研修' },
-      { month: '1月', category: '障害特性・就労支援', angle: '【⑤ 工賃向上と作業マッチング編】', title: '就労継続支援B型実践研修「珈琲製造・袋詰め・軽作業における適性マッチングと補助具（治具）開発」', desc: '一人ひとりの得意な動きに合わせて作業工程と治具（計量ガイド・シール貼り枠等）を工夫し、楽しく品質と工賃を高める実践を学びます。', ytQuery: '就労継続支援B型 工賃向上 治具 作業工夫' }
+      { month: '1月', category: '障害特性・就労支援', angle: '【⑤ 工賃向上と作業マッチング編】', title: '就労継続支援B型実践研修「珈琲製造・袋詰め・軽作業における適性マッチングと補助具（治具）開発」', desc: '一人ひとりの得意な動きに合わせて作業工程と治具（計量ガイド・シール貼り枠等）を工夫し、楽しく品質と工賃を高める実践を学びます。', ytQuery: '就労継続支援B型 工賃向上 治具 作業工夫' },
+
+      // 12. 意思決定支援（ガイドライン第2版）（5切り口）
+      { month: '4月', category: '意思決定支援（ガイドライン第2版）', angle: '【① ガイドライン第2版・基本原則編】', presetKey: 'decision_making', title: '意思決定支援研修「意思決定支援ガイドライン（第2版）の基本原則と本人主体の支援」', desc: '改訂「意思決定支援ガイドライン（第2版）」を踏まえ、職員の思い込みを排除し、本人の意思を最大限に尊重する支援姿勢と指針・研修要件を学びます。', ytQuery: '厚生労働省 意思決定支援ガイドライン 障害福祉 研修' },
+      { month: '5月', category: '意思決定支援（ガイドライン第2版）', angle: '【② 個別支援会議・本人同席＆計画交付編】', presetKey: 'decision_making', title: '意思決定支援研修「個別支援会議への本人同席の徹底と相談支援事業所への計画交付」', desc: 'やむを得ない事由なく個別支援会議に本人を同席させる手順、本人が発言しやすい配慮、および相談支援事業者への個別支援計画交付の徹底を学びます。', ytQuery: '障害福祉 個別支援会議 本人同席 意思決定支援 研修' },
+      { month: '7月', category: '意思決定支援（ガイドライン第2版）', angle: '【③ わかりやすい情報提供・選択肢提示編】', title: '意思決定支援研修「写真・実物・体験機会を活用したわかりやすい情報提供と自己決定支援」', desc: '口頭説明だけでなく写真・絵カード・事前見学や作業体験を通じて、本人が納得して選べる情報提供の工夫を習得します。', ytQuery: '意思決定支援 わかりやすい情報提供 選択肢 障害福祉' },
+      { month: '10月', category: '意思決定支援（ガイドライン第2版）', angle: '【④ 意思表出が難しい方へのチーム支援編】', title: '意思決定支援研修「意思表出が困難な利用者への表情・行動観察と意思決定支援会議の実践」', desc: '言葉での表現が難しい方の表情・仕草・日々の反応を多職種で丁寧に読み取り、関係者間で最善の利益を検討するプロセスを学びます。', ytQuery: '意思決定支援会議 意思表出困難 障害福祉 研修' },
+      { month: '2月', category: '意思決定支援（ガイドライン第2版）', angle: '【⑤ 日常の小さな選択と記録・振り返り編】', title: '意思決定支援研修「日々の作業選択・休憩・目標設定における本人の意向尊重と記録の残し方」', desc: '日々の小さな自己決定の積み重ねを支援記録・モニタリングに反映し、本人の「やってみたい」を広げる関わり方を学びます。', ytQuery: '就労継続支援 意思決定支援 支援記録 モニタリング' }
     ];
 
     var MONTH_DEFAULT_CATEGORIES = {
@@ -3448,13 +3478,13 @@
       '5月': '個人情報保護',
       '6月': '感染対策',
       '7月': '事故防止・ヒヤリハット',
-      '8月': '身体拘束適正化',
+      '8月': '身体拘束廃止・防止',
       '9月': '衛生管理・HACCP',
       '10月': '障害者虐待防止',
-      '11月': '身体拘束適正化',
+      '11月': '身体拘束廃止・防止',
       '12月': '感染対策',
       '1月': '防災訓練',
-      '2月': '身体拘束適正化',
+      '2月': '身体拘束廃止・防止',
       '3月': 'BCP研修・訓練'
     };
 
@@ -3603,16 +3633,16 @@
         fyCommittees.filter(function (cm) { return (cm.date || '') >= todayDate; }).length;
 
       var counts = {
-        restraint: fyCourses.filter(function (c) { return c.category === '身体拘束適正化'; }).length,
+        restraint: fyCourses.filter(function (c) { return c.category === '身体拘束廃止・防止' || c.category === '身体拘束適正化'; }).length,
         abuse: fyCourses.filter(function (c) { return c.category === '障害者虐待防止'; }).length,
         infection: fyCourses.filter(function (c) { return c.category === '感染対策'; }).length,
         bcp: fyCourses.filter(function (c) { return c.category === 'BCP研修・訓練'; }).length,
         disaster: fyCourses.filter(function (c) { return c.category === '防災訓練'; }).length,
-        other: fyCourses.filter(function (c) { return ['衛生管理・HACCP', 'ハラスメント防止', '個人情報保護', 'その他'].indexOf(c.category) >= 0; }).length
+        other: fyCourses.filter(function (c) { return ['衛生管理・HACCP', 'ハラスメント防止', '意思決定支援（ガイドライン第2版）', '個人情報保護', 'その他'].indexOf(c.category) >= 0; }).length
       };
 
       var reqItems = [
-        { label: '🗣️ 身体拘束適正化', cat: '身体拘束適正化', req: '年2回以上必須', cur: counts.restraint, min: 2 },
+        { label: '🗣️ 身体拘束廃止・防止', cat: '身体拘束廃止・防止', req: '年2回以上必須', cur: counts.restraint, min: 2 },
         { label: '🛡️ 障害者虐待防止', cat: '障害者虐待防止', req: '年1回以上必須', cur: counts.abuse, min: 1 },
         { label: '❄️ 感染症対策', cat: '感染対策', req: '年2回以上必須', cur: counts.infection, min: 2 },
         { label: '🌸 BCP研修・訓練', cat: 'BCP研修・訓練', req: '年1回以上必須', cur: counts.bcp, min: 1 }
@@ -3682,9 +3712,9 @@
           cur: fyCommittees.filter(function (cm) { return String(cm.category || '').indexOf('虐待防止') >= 0; }).length
         },
         {
-          cat: '身体拘束適正化委員会',
+          cat: '身体拘束廃止・防止委員会',
           kw: '身体拘束',
-          label: '🫂 身体拘束適正化委員会',
+          label: '🫂 身体拘束廃止・防止委員会',
           req: '年1回以上必須',
           min: 1,
           cur: fyCommittees.filter(function (cm) { return String(cm.category || '').indexOf('身体拘束') >= 0; }).length
@@ -3796,7 +3826,7 @@
       if (mCourses.length > 0 && mCourses[0].category) {
         _wizFilterCat = mCourses[0].category;
       } else {
-        _wizFilterCat = MONTH_DEFAULT_CATEGORIES[mLabel] || '身体拘束適正化';
+        _wizFilterCat = MONTH_DEFAULT_CATEGORIES[mLabel] || '身体拘束廃止・防止';
       }
       _wizVideoCandidates = OFFICIAL_VIDEO_LIBRARY.filter(function (v) {
         return v.category === _wizFilterCat;
@@ -4172,7 +4202,7 @@
           // ─────────────────────────────────────────────────
           if (!_wizFilterCat || _wizFilterCat === 'すべて') {
             var mSug = THEME_SUGGESTIONS_MASTER.find(function (t) { return t.month === mLabel; });
-            _wizFilterCat = mSug ? mSug.category : '身体拘束適正化';
+            _wizFilterCat = mSug ? mSug.category : '身体拘束廃止・防止';
           }
           var defaultSug = THEME_SUGGESTIONS_MASTER.find(function (t) { return t.category === _wizFilterCat; }) || THEME_SUGGESTIONS_MASTER[0];
           var initCat = curCatVal || _wizFilterCat || defaultSug.category;
@@ -4363,7 +4393,7 @@
           h += '  <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed #a5d6a7;">';
           h += '    <div style="font-size:12px;font-weight:600;color:#2e7d32;margin-bottom:6px;">⚡ 1クリックで「' + mLabel + '」に定例委員会（標準議事録付）を即時追加：</div>';
           h += '    <div style="display:flex;flex-wrap:wrap;gap:6px;">';
-          ['身体拘束適正化委員会', '虐待防止委員会', '感染症対策委員会', 'BCP（業務継続計画）委員会', '安全衛生・HACCP委員会'].forEach(function (catName) {
+          ['身体拘束廃止・防止委員会', '虐待防止委員会', '感染症対策委員会', 'BCP（業務継続計画）委員会', '安全衛生・HACCP委員会'].forEach(function (catName) {
             h += '      <button type="button" onclick="quickAssignCommitteeToMonth(\'' + mLabel + '\', \'' + catName + '\')" style="background:#fff;border:1.5px solid #2e7d32;color:#1b5e20;border-radius:10px;padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer;">＋ ' + catName + 'を即追加</button>';
           });
           h += '    </div>';
@@ -4371,13 +4401,13 @@
 
           h += '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">';
           h += '    <div class="form-field"><label>委員会種別</label><select id="cm-category" onchange="onCommitteeTypeChange()">';
-          ['身体拘束適正化委員会', '虐待防止委員会', '感染症対策委員会', 'BCP（業務継続計画）委員会', '安全衛生・HACCP委員会'].forEach(function (cOpt) {
+          ['身体拘束廃止・防止委員会', '虐待防止委員会', '感染症対策委員会', 'BCP（業務継続計画）委員会', '安全衛生・HACCP委員会'].forEach(function (cOpt) {
             h += '<option value="' + cOpt + '">' + cOpt + '</option>';
           });
           h += '    </select></div>';
           h += '    <div class="form-field"><label>開催日</label><input type="date" id="cm-date" value="' + defaultCmDate + '"></div>';
           h += '  </div>';
-          h += '  <div class="form-field" style="margin-bottom:10px;"><label>会議名</label><input type="text" id="cm-title" value="令和' + (_calFY - 2018) + '年度 ' + mLabel + '定例 身体拘束適正化委員会"></div>';
+          h += '  <div class="form-field" style="margin-bottom:10px;"><label>会議名</label><input type="text" id="cm-title" value="令和' + (_calFY - 2018) + '年度 ' + mLabel + '定例 身体拘束廃止・防止委員会"></div>';
           h += '  <div class="form-field" style="margin-bottom:10px;"><label>出席者</label><input type="text" id="cm-attendees" value="' + esc(staffNames) + '"></div>';
           h += '  <div class="form-field" style="margin-bottom:10px;"><label>協議事項・議題</label><textarea id="cm-agenda" rows="3">1. 事業所における身体拘束ゼロの継続確認と指針の点検\n2. 現場におけるスピーチロック（言葉の拘束）のヒヤリハット事例共有\n3. 法定研修の受講進捗および代替支援の実践確認</textarea></div>';
           h += '  <div class="form-field" style="margin-bottom:14px;"><label>決定事項・改善策</label><textarea id="cm-decisions" rows="3">・「ちょっと待って」ではなく具体的な見通し（◯分後など）を伝える声かけを全職員で徹底する。\n・作業環境や動線を調整し、利用者が落ち着いて過ごせる環境づくりを継続する。</textarea></div>';
@@ -4444,6 +4474,7 @@
           _aiGeneratedDraft = {
             caseSlides: [],
             keypoints: tpl.keypoints.slice(),
+            checklist: tpl.checklist ? tpl.checklist.slice() : [],
             quizzes: JSON.parse(JSON.stringify(tpl.quizzes))
           };
           renderAiPreview();
@@ -4456,7 +4487,7 @@
 
     async function suggestThemesWithAI() {
       var mLabel = _activeAssignMonth;
-      var cat = _wizFilterCat || (el('cr-category') ? el('cr-category').value : '身体拘束適正化');
+      var cat = _wizFilterCat || (el('cr-category') ? el('cr-category').value : '身体拘束廃止・防止');
       var btn = el('btn-ai-suggest-themes');
       if (btn) { btn.disabled = true; btn.textContent = '⏳ 別切り口のテーマを考案中...'; }
 
@@ -4570,7 +4601,7 @@
     async function searchYouTubeVideosLive() {
       var qInput = el('yt-search-query');
       var query = qInput ? qInput.value.trim() : '';
-      var cat = el('cr-category') ? el('cr-category').value : '身体拘束適正化';
+      var cat = el('cr-category') ? el('cr-category').value : '身体拘束廃止・防止';
       if (!query) {
         query = '障害福祉 ' + cat + ' 研修';
         if (qInput) qInput.value = query;
@@ -4656,12 +4687,13 @@
       _editingCourseId = tc.id;
       _activeAssignMonth = tc.month;
       _wizMode = 'kenshu';
-      _wizFilterCat = tc.category || '身体拘束適正化';
+      _wizFilterCat = tc.category || '身体拘束廃止・防止';
       var savedVideoUrl = tc.youtubeWatchUrl || tc.videoEmbedUrl || '';
       _wizMaterialMode = (tc.noVideo || !savedVideoUrl) ? 'slide_only' : 'video';
       _aiGeneratedDraft = {
         caseSlides: tc.caseSlides ? JSON.parse(JSON.stringify(tc.caseSlides)) : [],
         keypoints: tc.keypoints ? tc.keypoints.slice() : [],
+        checklist: tc.checklist ? tc.checklist.slice() : [],
         quizzes: tc.quizzes ? JSON.parse(JSON.stringify(tc.quizzes)) : []
       };
 
@@ -4714,7 +4746,7 @@
       _activeAssignMonth = getCommitteeMonthLabel(cm);
       _wizMode = 'iinkai';
       renderMonthAssignModalBody();
-      if (el('cm-category')) el('cm-category').value = cm.category || '身体拘束適正化委員会';
+      if (el('cm-category')) el('cm-category').value = cm.category || '身体拘束廃止・防止委員会';
       if (el('cm-date')) el('cm-date').value = cm.date || todayStr();
       if (el('cm-title')) el('cm-title').value = cm.title || '';
       if (el('cm-attendees')) el('cm-attendees').value = cm.attendees || '';
@@ -4724,7 +4756,7 @@
 
     async function saveCommitteeMinutesFromWizard() {
       var mLabel = _activeAssignMonth;
-      var cat = el('cm-category') ? el('cm-category').value : '身体拘束適正化委員会';
+      var cat = el('cm-category') ? el('cm-category').value : '身体拘束廃止・防止委員会';
       var date = el('cm-date') ? el('cm-date').value : todayStr();
       var title = el('cm-title') ? el('cm-title').value.trim() : (cat + ' 議事録');
       var attendees = el('cm-attendees') ? el('cm-attendees').value.trim() : '';
@@ -4764,7 +4796,7 @@
       var staffNames = STAFF.map(function (s) { return s.name; }).join('、');
 
       var defaultAgendas = {
-        '身体拘束適正化委員会': {
+        '身体拘束廃止・防止委員会': {
           agenda: '1. 事業所における身体拘束ゼロの継続確認と指針の点検\n2. 現場におけるスピーチロック（言葉の拘束）のヒヤリハット事例共有\n3. 法定研修の受講進捗および代替支援の実践確認',
           decisions: '・「ちょっと待って」ではなく具体的な見通しを伝える声かけを全職員で徹底する。\n・作業環境や動線を調整し、利用者が落ち着いて過ごせる環境づくりを継続する。'
         },
@@ -4785,7 +4817,7 @@
           decisions: '・生豆および焙煎豆のハンドピックと入室前の粘着ローラー・手洗いを徹底する。\n・毎日のHACCP衛生チェック表を漏れなく記録・保管する。'
         }
       };
-      var preset = defaultAgendas[catName] || defaultAgendas['身体拘束適正化委員会'];
+      var preset = defaultAgendas[catName] || defaultAgendas['身体拘束廃止・防止委員会'];
 
       var cm = {
         id: 'cm_' + Date.now(),
@@ -4894,8 +4926,8 @@
       speechlock: {
         id: '202611_restraint_speechlock',
         month: '11月',
-        category: '身体拘束適正化',
-        title: '第2回 身体拘束適正化研修「言葉の拘束（スピーチロック）防止と現場での代替支援事例」',
+        category: '身体拘束廃止・防止',
+        title: '第2回 身体拘束廃止・防止研修「言葉の拘束（スピーチロック）防止と現場での代替支援事例」',
         dueText: '2026-11-30',
         videoUrl: 'https://www.youtube.com/watch?v=U5DBEouTQu8',
         desc: '「ちょっと待って」「座ってて」「触らないで」など、言葉によって行動を制限するスピーチロックの弊害を理解し、現場で相手に寄り添う代替支援と言い換えの工夫を習得します。',
@@ -4918,8 +4950,8 @@
       restraint_case: {
         id: '202702_restraint_case',
         month: '2月',
-        category: '身体拘束適正化',
-        title: '第3回 身体拘束適正化研修「身体拘束廃止の組織的取り組みとヒヤリハット分析」',
+        category: '身体拘束廃止・防止',
+        title: '第3回 身体拘束廃止・防止研修「身体拘束廃止の組織的取り組みとヒヤリハット分析」',
         dueText: '2027-02-28',
         videoUrl: 'https://www.youtube.com/watch?v=Fys7qku3s50',
         desc: 'ヒヤリハット報告から身体拘束リスクを予見し、指針の見直しと環境調整によって未然に防ぐ組織マネジメントを学びます。',
@@ -5001,15 +5033,23 @@
         id: '202706_harassment_prevention',
         month: '6月',
         category: 'ハラスメント防止',
-        title: '第1回 ハラスメント防止研修「健全で風通しの良い職場環境づくりとコンプライアンス」',
+        title: '第1回 ハラスメント防止研修「健全で風通しの良い職場環境づくりとカスハラ対策」',
         dueText: '2027-06-30',
         videoUrl: 'https://www.youtube.com/watch?v=jbad9s1i018',
-        desc: 'パワーハラスメント、セクシュアルハラスメント、カスタマーハラスメントの定義を理解し、お互いを尊重し合える心理的安全性の高い職場環境を醸成します。',
+        desc: 'パワーハラスメント、セクシュアルハラスメント、および令和8年10月改正法・運営基準で義務化されるカスタマーハラスメント対策（利用者の障害特性・行動背景への配慮を含む）を理解し、心理的安全性の高い職場環境を醸成します。',
         isCurrent: false,
         keypoints: [
           '<b>パワハラの3要素：</b>①優越的な関係を背景とした言動、②業務上必要かつ相当な範囲を超えたもの、③労働者の就業環境が害されること。',
           '<b>指導とハラスメントの違い：</b>相手の人格を否定せず、「行動・手順」に焦点を当てて具体的かつ冷静に伝える。',
+          '<b>カスタマーハラスメント対策と障害特性への配慮：</b>職員を守る組織的対応を徹底しつつ、利用者の言動の背景にある障害特性・環境要因を十分に考慮し、安易な利用拒否や契約解除につながらないよう慎重に対応する。',
           '<b>相談窓口とプライバシー保護：</b>悩みや不当な扱いを感じた際に1人で悩まず相談でき、相談者の秘密と不利益取扱いの禁止を徹底する。'
+        ],
+        checklist: [
+          '【職場内】業務指導の際は人格ではなく「具体的な行動・手順」に焦点を当てている',
+          '【カスハラ・障害特性配慮】利用者からの強い言動があった際、背景にある障害特性・体調・環境要因をまずチームで確認している',
+          '【安易な排除の防止】一時的なトラブルのみで安易に利用拒否・契約解除を口にせず、支援方法や環境調整を組織で検討している',
+          '【組織的職員保護】不当な要求や暴言等があった場合、職員1人で抱え込まず管理者へ速やかに報告し複数名で対応している',
+          '【相談・記録】相談窓口とプライバシー保護・不利益取扱い禁止のルールを理解し、客観的な事実記録を残している'
         ],
         quizzes: [
           {
@@ -5033,7 +5073,17 @@
             exp: '正解！人格や能力を否定するのではなく、具体的な作業手順や事実に基づいて冷静に伝えることが適切な業務指導です。'
           },
           {
-            q: '【第3問】ハラスメントの相談を受けた、または目撃した際の対応として適切なものはどれですか？',
+            q: '【第3問】障害福祉の現場におけるカスタマーハラスメント対策で、特に慎重に配慮すべき点として最も適切なものはどれですか？',
+            choices: [
+              '利用者の障害特性や行動の背景を十分に考慮し、安易な利用拒否・契約解除につながらないよう組織として支援策と職員保護を両立する。',
+              '少しでも強い口調があった利用者は、障害特性に関わらず即座に契約解除する。',
+              '職員は福祉職なので、どのような暴言や過度な要求であっても1人で我慢して対応する。'
+            ],
+            ans: 0,
+            exp: '正解！職員を組織として守る体制を整えると同時に、利用者の障害特性や環境要因・背景を丁寧にアセスメントし、安易な利用拒否・契約解除を避けることが求められています。'
+          },
+          {
+            q: '【第4問】ハラスメントの相談を受けた、または目撃した際の対応として適切なものはどれですか？',
             choices: [
               '相談者のプライバシーを守り、管理責任者や相談窓口と連携して迅速・誠実に事実確認と環境改善を行う。',
               '「我慢が足りない」と相談者を責めて追い返す。',
@@ -5041,16 +5091,138 @@
             ],
             ans: 0,
             exp: '正解！プライバシー保護と不利益取扱いの禁止を徹底し、組織として迅速に対応することが義務付けられています。'
-          },
+          }
+        ]
+      },
+      customer_harassment: {
+        id: '202706_customer_harassment',
+        month: '6月',
+        category: 'ハラスメント防止',
+        title: '第2回 ハラスメント防止研修「カスタマーハラスメント対策と障害特性への配慮・組織的職員保護」',
+        dueText: '2027-06-30',
+        videoUrl: 'https://www.youtube.com/watch?v=Vf0TjgzTzyA',
+        desc: '令和8年10月施行の改正労働施策総合推進法および運営基準のカスタマーハラスメント対策義務化を踏まえ、利用者の障害特性・行動背景に十分配慮しながら、安易な利用拒否・契約解除を避けつつ職員を組織で守る具体策とチェック項目を習得します。',
+        isCurrent: false,
+        keypoints: [
+          '<b>カスタマーハラスメント対策の義務化：</b>改正労働施策総合推進法および運営基準により、セクハラ・パワハラに加えカスハラ対策が事業者の義務措置となる。',
+          '<b>障害特性・行動背景への十分な配慮：</b>利用者からの大声・強い要求・パニック等の背景には、感覚過敏・不安・見通しの立たなさ・コミュニケーションの困難さ等がある場合が多く、安易にカスハラと決めつけない。',
+          '<b>安易な利用拒否・契約解除の防止：</b>問題行動があった場合も即座に排除せず、環境調整・支援方法の見直し・相談支援専門員や家族との連携を通じて継続支援の可能性を慎重に検討する。',
+          '<b>職員を1人にしない組織的対応：</b>不当な要求・人格攻撃・暴力等に対しては、担当職員個人に任せず複数名・管理者対応へ切り替え、客観的な事実記録と職員の安全・メンタルケアを最優先する。'
+        ],
+        checklist: [
+          '【① 障害特性・背景確認】利用者の強い言動や拒否の背景に、障害特性・体調変化・環境刺激・伝達不足がないかチームで確認した',
+          '【② 安易な排除の回避】現場判断で安易に「利用拒否」「契約解除」を示唆せず、管理者・サビ管と慎重に協議するルールを徹底している',
+          '【③ 複数名・管理者対応】強い口調や過度な要求（ご家族・外部関係者含む）が発生した際、職員1人で抱え込まず複数名または管理者へ引き継いでいる',
+          '【④ 客観的事実の記録】いつ・どこで・誰が・どのような状況で何を言ったかを感情を交えず時系列で記録し、組織内で共有している',
+          '【⑤ 関係機関との連携】必要に応じて相談支援専門員・ご家族・医療機関等と連携し、本人にとって安心できる支援体制を再検討している',
+          '【⑥ 職員の安全・ケア】対応にあたった職員の身体的安全と心理的負担を確認し、担当変更や面談・相談窓口の案内などのフォローを行っている'
+        ],
+        quizzes: [
           {
-            q: '【第4問】ハラスメントのない「心理的安全性の高い職場」がもたらす効果として最も適切なものはどれですか？',
+            q: '【第1問】令和8年10月施行の改正労働施策総合推進法および障害福祉サービス運営基準におけるカスタマーハラスメント（カスハラ）対策の位置づけとして正しいものはどれですか？',
             choices: [
-              'スタッフ間の報告・連絡・相談が活発になり、結果として利用者様への支援の質と安全性も向上する。',
-              '誰も注意しなくなるのでルールがなくなる。',
-              '業務効率が下がる。'
+              'セクハラ・パワハラに加え、カスタマーハラスメント対策も事業者が講ずべき措置として義務化される方向である。',
+              '一般企業のみが対象であり、障害福祉サービス事業所には関係がない。',
+              '職員個人の接遇スキルの問題であり、事業所の体制整備は不要である。'
             ],
             ans: 0,
-            exp: '正解！職員同士が尊重し合い安心して発言できる職場は、ミスやヒヤリハットの早期共有につながり、利用者様への支援品質を高めます。'
+            exp: '正解！運営基準においても、セクハラ・パワハラに加えてカスタマーハラスメント対策が事業者の義務として位置づけられます。'
+          },
+          {
+            q: '【第2問】利用者が作業中に強い口調で職員に詰め寄った場合、障害福祉の現場として最初に取るべき姿勢はどれですか？',
+            choices: [
+              '安全を確保しつつ、背景にある障害特性・不安・環境要因（音・疲労・指示の分かりにくさ等）をチームで丁寧に確認する。',
+              '理由を聞かずにカスタマーハラスメントと断定し、その場で契約解除を告げる。',
+              '担当職員が1人で謝り続け、他のスタッフや管理者には報告しない。'
+            ],
+            ans: 0,
+            exp: '正解！利用者の障害特性や行動の背景を十分に考慮し、安易な利用拒否・契約解除につながらないよう慎重にアセスメント・対応することが重要です。'
+          },
+          {
+            q: '【第3問】ご家族や外部関係者から社会通念上相当な範囲を超える過度な要求や暴言が繰り返された場合、最も適切な対応はどれですか？',
+            choices: [
+              '担当職員1人に任せきりにせず、複数名・管理者で組織的に対応し、客観的な事実記録を残した上で相談支援専門員等とも連携する。',
+              '波風を立てないよう、ルール外の過度な要求でも担当職員の判断ですべて受け入れる。',
+              '記録は一切残さず、口頭だけでやり過ごす。'
+            ],
+            ans: 0,
+            exp: '正解！職員を組織で守るためには、複数名・管理者対応への切り替えと、客観的な事実記録・関係機関との連携が不可欠です。'
+          },
+          {
+            q: '【第4問】カスハラ事案や強いトラブル対応を経験した職員に対して、事業所・管理者が行うべきフォローとして適切なものはどれですか？',
+            choices: [
+              '職員の安全と心理的負担を確認し、必要に応じて担当の交代・休憩確保・面談や相談窓口の案内を行う。',
+              '「福祉の仕事なら慣れて当然」と伝えて特にフォローしない。',
+              '対応した職員のスキル不足が原因だと責める。'
+            ],
+            ans: 0,
+            exp: '正解！職員の安全確保とメンタルケアは事業者の責務であり、安心して相談・報告できる環境が支援の質を守ります。'
+          }
+        ]
+      },
+      decision_making: {
+        id: '202704_decision_making_support',
+        month: '4月',
+        category: '意思決定支援（ガイドライン第2版）',
+        title: '第1回 意思決定支援研修「意思決定支援ガイドライン（第2版）の基本原則と本人同席・計画交付」',
+        dueText: '2027-04-30',
+        videoUrl: 'https://www.youtube.com/watch?v=0KL_R8ZMQ9U',
+        desc: '改訂「意思決定支援ガイドライン（第2版）」および令和9年度改定の方向性（指針整備・研修実施、個別支援会議への本人同席、相談支援事業者への個別支援計画交付）を踏まえ、本人の意思を最大限に尊重する支援と実務チェックを学びます。',
+        isCurrent: false,
+        keypoints: [
+          '<b>意思決定支援ガイドライン（第2版）の基本原則：</b>すべての利用者に意思決定能力があることを前提とし、職員や家族の思い込みで決めず、本人が自ら選べるよう合理的な配慮と情報提供を行う。',
+          '<b>個別支援会議への本人同席の徹底：</b>やむを得ない事由がない限り、個別支援会議（サービス担当者会議等）に利用者本人が同席し、本人の言葉や反応を計画に反映する（未同席は減算対象となる方向）。',
+          '<b>相談支援事業者への個別支援計画交付：</b>作成した個別支援計画は、利用者本人だけでなく相談支援事業者へも確実に交付し、交付記録を残す（未交付は減算対象となる方向）。',
+          '<b>わかりやすい情報提供と体験機会：</b>口頭説明だけでなく、写真・絵カード・実物提示・作業体験を通じて本人が納得して選択できる環境を整える。',
+          '<b>指針整備と継続研修：</b>意思決定支援指針の整備と定期的な職員研修（令和9〜10年度努力義務、令和11年度義務化検討）を計画的に進める。'
+        ],
+        checklist: [
+          '【① 個別支援会議への本人同席】個別支援会議に利用者本人が同席できるよう日程・環境を調整している（やむを得ない事由がある場合は具体的理由と事前の意向確認を記録している）',
+          '【② 相談支援事業所への交付】個別支援計画を作成・変更した際、相談支援事業者へ確実に交付し、交付日・交付方法を記録している',
+          '【③ わかりやすい情報提供】専門用語を避け、写真・見本・簡単な言葉など本人が理解しやすい方法で選択肢を提示している',
+          '【④ 思い込みの排除】「この人はこれが無理だろう」と職員が先回りして決めつけず、本人の希望や反応を丁寧に確認している',
+          '【⑤ 日常の選択と記録】作業内容・休憩・目標など日々の小さな自己決定を尊重し、本人の意向を支援記録やモニタリングに残している'
+        ],
+        quizzes: [
+          {
+            q: '【第1問】「意思決定支援ガイドライン（第2版）」における基本的な考え方として、最も適切なものはどれですか？',
+            choices: [
+              '障害の程度にかかわらず本人の意思を最大限に尊重し、わかりやすい情報提供や体験機会を通じて自己決定を支える。',
+              '支援計画や作業内容は、専門職である職員が効率を考えてすべて代わりに決めるのがよい。',
+              '言葉で明確に意思表示できない利用者には、意思決定支援は不要である。'
+            ],
+            ans: 0,
+            exp: '正解！障害の程度やコミュニケーション方法にかかわらず、本人が自ら選び決定できるよう、情報提供や環境調整を行うことが意思決定支援の基本原則です。'
+          },
+          {
+            q: '【第2問】個別支援会議（サービス担当者会議等）の開催にあたり、令和9年度改定で新設が検討されている減算を防ぐために徹底すべき事項はどれですか？',
+            choices: [
+              'やむを得ない事由がない限り利用者本人を会議に同席させ、本人が意見を伝えやすい環境を整える。',
+              '本人が緊張しないよう、毎回スタッフだけで会議を行い事後に結果だけ伝える。',
+              '会議の議事録や同席の有無は記録しなくてよい。'
+            ],
+            ans: 0,
+            exp: '正解！やむを得ない事由なく個別支援会議に利用者本人を同席させていない場合、基本報酬の減算対象となる方向性が示されています。本人が安心して参加できる工夫も大切です。'
+          },
+          {
+            q: '【第3問】作成した個別支援計画の交付先として、漏れがないよう徹底すべき組み合わせはどれですか？',
+            choices: [
+              '利用者本人への説明・同意・交付に加え、相談支援事業者へも確実に交付し、交付記録を残す。',
+              '利用者本人に渡せば、相談支援事業者への交付は不要である。',
+              '事業所のファイルに保管しておけば、誰にも交付しなくてよい。'
+            ],
+            ans: 0,
+            exp: '正解！個別支援計画を相談支援事業者に交付していない場合も新たな減算対象として検討されています。交付日・交付先の管理を徹底しましょう。'
+          },
+          {
+            q: '【第4問】新しい作業工程や工賃目標を本人に選んでもらう際、意思決定支援として最も適切な関わり方はどれですか？',
+            choices: [
+              '実物や写真を見せたり短時間の体験機会を設けたりして、本人がイメージを持った上で選べるようサポートする。',
+              '早口で口頭説明だけを行い、返事がなければ職員の希望通りに進める。',
+              '本人が迷っている時間を省くため、選択肢を1つしか提示しない。'
+            ],
+            ans: 0,
+            exp: '正解！文字や口頭だけでなく、写真・実物・体験機会を活用してわかりやすく情報を提供することが、納得感のある自己決定につながります。'
           }
         ]
       },
@@ -5229,8 +5401,8 @@
       restraint_basic: {
         id: '202708_restraint_basic',
         month: '8月',
-        category: '身体拘束適正化',
-        title: '第1回 身体拘束適正化研修「身体拘束廃止の基本原則・緊急やむを得ない3要件と尊厳の保持」',
+        category: '身体拘束廃止・防止',
+        title: '第1回 身体拘束廃止・防止研修「身体拘束廃止の基本原則・緊急やむを得ない3要件と尊厳の保持」',
         dueText: '2027-08-31',
         videoUrl: 'https://www.youtube.com/watch?v=Fys7qku3s50',
         desc: '障害者総合支援法に基づく身体拘束の原則禁止、3つのロック（フィジカル・ドラッグ・スピーチ）の弊害、および例外3要件の厳格な解釈を学びます。',
@@ -5262,7 +5434,7 @@
             exp: '正解！「切迫性・非代替性・一時性」の3要件すべてを満たし、かつ委員会での慎重な検討・本人家族への説明同意・記録がある場合に限られます。'
           },
           {
-            q: '【第3問】身体拘束適正化のために事業所に義務付けられている取り組みとして正しいものはどれですか？',
+            q: '【第3問】身体拘束廃止・防止のために事業所に義務付けられている取り組みとして正しいものはどれですか？',
             choices: [
               '指針の整備、委員会の定期開催、および全従事者に対する定期的な研修の実施。',
               '管理者だけがマニュアルを読んでおくこと。',
@@ -5481,17 +5653,17 @@
       sortCoursesByFiscalMonth();
 
       var counts = {
-        restraint: TRAINING_COURSES.filter(function (c) { return c.category === '身体拘束適正化'; }).length,
+        restraint: TRAINING_COURSES.filter(function (c) { return c.category === '身体拘束廃止・防止' || c.category === '身体拘束適正化'; }).length,
         abuse: TRAINING_COURSES.filter(function (c) { return c.category === '障害者虐待防止'; }).length,
         infection: TRAINING_COURSES.filter(function (c) { return c.category === '感染対策'; }).length,
         bcp: TRAINING_COURSES.filter(function (c) { return c.category === 'BCP研修・訓練'; }).length,
         disaster: TRAINING_COURSES.filter(function (c) { return c.category === '防災訓練'; }).length,
-        other: TRAINING_COURSES.filter(function (c) { return ['衛生管理・HACCP', 'ハラスメント防止', '個人情報保護', 'その他'].indexOf(c.category) >= 0; }).length
+        other: TRAINING_COURSES.filter(function (c) { return ['衛生管理・HACCP', 'ハラスメント防止', '意思決定支援（ガイドライン第2版）', '個人情報保護', 'その他'].indexOf(c.category) >= 0; }).length
       };
 
       if (reqBox) {
         var reqItems = [
-          { label: '🗣️ 身体拘束適正化', req: '年2回以上必須', cur: counts.restraint, min: 2 },
+          { label: '🗣️ 身体拘束廃止・防止', req: '年2回以上必須', cur: counts.restraint, min: 2 },
           { label: '🛡️ 障害者虐待防止', req: '年1回以上必須', cur: counts.abuse, min: 1 },
           { label: '❄️ 感染症対策', req: '年2回以上必須', cur: counts.infection, min: 2 },
           { label: '🌸 BCP研修・訓練', req: '年1回以上必須', cur: counts.bcp, min: 1 },
@@ -5610,6 +5782,7 @@
         videoEmbedUrl: tpl.videoUrl.replace('watch?v=', 'embed/'),
         youtubeWatchUrl: tpl.videoUrl,
         keypoints: tpl.keypoints.slice(),
+        checklist: tpl.checklist ? tpl.checklist.slice() : [],
         quizzes: JSON.parse(JSON.stringify(tpl.quizzes))
       };
 
@@ -5655,13 +5828,13 @@
         'privacy_sns',      // 5月：個人情報保護
         'infection_summer', // 6月：感染症・食中毒対策（夏期）
         'heatstroke_safety',// 7月：熱中症予防・夏期安全衛生
-        'restraint_basic',  // 8月：身体拘束適正化（原則・3要件）
+        'restraint_basic',  // 8月：身体拘束廃止・防止（原則・3要件）
         'haccp',            // 9月：食品衛生・HACCP
         'abuse_grayzone',   // 10月：障害者虐待防止（グレーゾーン）
-        'speechlock',       // 11月：身体拘束適正化（スピーチロック）
+        'speechlock',       // 11月：身体拘束廃止・防止（スピーチロック）
         'infection',        // 12月：感染症対策（冬期PPE）
         'disaster_fire',    // 1月：防災・初期消火訓練
-        'restraint_case',   // 2月：身体拘束適正化（ヒヤリハット）
+        'restraint_case',   // 2月：身体拘束廃止・防止（ヒヤリハット）
         'bcp'               // 3月：BCP研修・訓練
       ];
       return FISCAL_MONTHS.map(function (mLabel, mIdx) {
@@ -5867,6 +6040,7 @@
 
       _aiGeneratedDraft = {
         keypoints: tpl.keypoints.slice(),
+        checklist: tpl.checklist ? tpl.checklist.slice() : [],
         quizzes: tpl.quizzes ? JSON.parse(JSON.stringify(tpl.quizzes)) : []
       };
 
@@ -5879,7 +6053,7 @@
     // ─── 本物のAIによる研修スライド読本・要点・4択テスト自動生成 ─────────────
     async function generateCourseWithAI() {
       var month = (el('cr-month') && el('cr-month').value) ? el('cr-month').value : _activeAssignMonth;
-      var cat = el('cr-category') ? el('cr-category').value : '身体拘束適正化';
+      var cat = el('cr-category') ? el('cr-category').value : '身体拘束廃止・防止';
       var title = el('cr-title') ? el('cr-title').value.trim() : '';
       var desc = el('cr-desc') ? el('cr-desc').value.trim() : '';
       var videoTitle = el('cr-video-title') ? el('cr-video-title').value.trim() : '';
@@ -6160,6 +6334,26 @@
       });
       h += '</div>';
 
+      // 1.5 現場実践・セルフチェック項目編集
+      if (!_aiGeneratedDraft.checklist) _aiGeneratedDraft.checklist = [];
+      h += '<div style="margin-bottom:18px;">';
+      h += '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">';
+      h += '    <div style="font-size:13.5px;font-weight:700;color:#1b5e20;">✅ 現場実践・セルフチェック項目（直接編集・追加可能）</div>';
+      h += '    <button type="button" onclick="addDraftChecklistItem()" style="background:#fff;border:1.5px solid #2e7d32;color:#2e7d32;border-radius:10px;padding:3px 10px;font-size:11.5px;font-weight:600;cursor:pointer;">＋ チェック項目を追加</button>';
+      h += '  </div>';
+      if (_aiGeneratedDraft.checklist.length === 0) {
+        h += '  <div style="font-size:12px;color:var(--sub);padding:4px 2px;">チェック項目なし（必要な場合は右上のボタンから追加できます）</div>';
+      } else {
+        _aiGeneratedDraft.checklist.forEach(function (chk, idx) {
+          h += '  <div class="editor-kp-row">';
+          h += '    <span style="font-size:12px;font-weight:600;color:#2e7d32;">☑</span>';
+          h += '    <input type="text" value="' + esc(chk || '') + '" oninput="updateDraftChecklistItem(' + idx + ', this.value)">';
+          h += '    <button type="button" onclick="removeDraftChecklistItem(' + idx + ')" style="background:#ffebee;color:#c62828;border:1px solid #ef9a9a;border-radius:8px;padding:5px 8px;font-size:11px;cursor:pointer;">削除</button>';
+          h += '  </div>';
+        });
+      }
+      h += '</div>';
+
       // 2. クイズ問題編集
       h += '<div>';
       h += '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">';
@@ -6226,6 +6420,21 @@
       _aiGeneratedDraft.keypoints.splice(idx, 1);
       renderAiPreview();
     }
+    function addDraftChecklistItem() {
+      if (!_aiGeneratedDraft) _aiGeneratedDraft = { caseSlides: [], keypoints: [], checklist: [], quizzes: [] };
+      if (!_aiGeneratedDraft.checklist) _aiGeneratedDraft.checklist = [];
+      _aiGeneratedDraft.checklist.push('確認項目：現場での実践チェック内容を入力してください。');
+      renderAiPreview();
+    }
+    function updateDraftChecklistItem(idx, val) {
+      if (!_aiGeneratedDraft || !_aiGeneratedDraft.checklist) return;
+      _aiGeneratedDraft.checklist[idx] = val;
+    }
+    function removeDraftChecklistItem(idx) {
+      if (!_aiGeneratedDraft || !_aiGeneratedDraft.checklist) return;
+      _aiGeneratedDraft.checklist.splice(idx, 1);
+      renderAiPreview();
+    }
     function updateDraftQuizField(qIdx, field, val) {
       if (!_aiGeneratedDraft || !_aiGeneratedDraft.quizzes[qIdx]) return;
       _aiGeneratedDraft.quizzes[qIdx][field] = val;
@@ -6263,7 +6472,7 @@
 
     async function saveCourseFromCreator() {
       var month = (el('cr-month') && el('cr-month').value) ? el('cr-month').value : _activeAssignMonth;
-      var category = el('cr-category') ? el('cr-category').value : '身体拘束適正化';
+      var category = el('cr-category') ? el('cr-category').value : '身体拘束廃止・防止';
       var title = el('cr-title') ? el('cr-title').value.trim() : '';
       var due = (el('cr-due') && el('cr-due').value) ? el('cr-due').value : getDueTextForMonth(month);
       var isSlideOnly = (_wizMaterialMode === 'slide_only');
@@ -6305,6 +6514,7 @@
         youtubeWatchUrl: videoUrl,
         caseSlides: (_aiGeneratedDraft && _aiGeneratedDraft.caseSlides) ? _aiGeneratedDraft.caseSlides : [],
         keypoints: _aiGeneratedDraft ? _aiGeneratedDraft.keypoints : [],
+        checklist: (_aiGeneratedDraft && _aiGeneratedDraft.checklist) ? _aiGeneratedDraft.checklist : [],
         quizzes: _aiGeneratedDraft ? _aiGeneratedDraft.quizzes : []
       };
 
@@ -6732,8 +6942,8 @@
         },
         {
           month: '8月',
-          category: '身体拘束適正化委員会',
-          title: '令和' + (targetFy - 2018) + '年度 第1回 身体拘束適正化委員会',
+          category: '身体拘束廃止・防止委員会',
+          title: '令和' + (targetFy - 2018) + '年度 第1回 身体拘束廃止・防止委員会',
           agenda: '1. 身体拘束ゼロの継続確認と指針の点検\n2. 現場でのスピーチロック（言葉の拘束）防止の振り返り\n3. 緊急やむを得ない3要件の記録ルールの確認',
           decisions: '・「ちょっと待って」ではなく具体的な見通しを伝える声かけを全職員で実践する。'
         },
@@ -6760,8 +6970,8 @@
         },
         {
           month: '2月',
-          category: '身体拘束適正化委員会',
-          title: '令和' + (targetFy - 2018) + '年度 第2回 身体拘束適正化委員会',
+          category: '身体拘束廃止・防止委員会',
+          title: '令和' + (targetFy - 2018) + '年度 第2回 身体拘束廃止・防止委員会',
           agenda: '1. 年間のヒヤリハット・不適切ケア防止の振り返り\n2. 個別支援計画と環境調整の改善事例共有\n3. 次年度に向けた支援方針の確認',
           decisions: '・利用者が安心して作業に集中できる環境調整を継続し、チームでの情報共有を強化する。'
         },
@@ -6875,7 +7085,7 @@
         users.map(function(u){ return '<option value="' + esc(u.id) + '">' + esc(u.name) + '</option>'; }).join('');
 
       var isCase = !!(type && type.indexOf('事例検討会') >= 0);
-      var defTitle = isCase ? '令和8年度 事例検討会（ケース会議）' : '令和8年度 第2回 身体拘束適正化委員会';
+      var defTitle = isCase ? '令和8年度 事例検討会（ケース会議）' : '令和8年度 第2回 身体拘束廃止・防止委員会';
       var defAgenda = isCase
         ? '1. 対象利用者の最近の状況（体調・作業ペース・対人関係・意欲面）の共有\n2. 強み・得意な作業と、困りごと・つまずきやすい場面の整理\n3. 個別支援計画に基づく環境調整・声かけ・道具や作業工程の工夫の検討'
         : '1. 事業所における身体拘束ゼロの継続確認\n2. 現場におけるスピーチロック（言葉の拘束）のヒヤリハット事例共有\n3. 11月スタッフ研修「スピーチロック防止と代替支援」の実施および受講状況確認';
@@ -6889,7 +7099,7 @@
       h += '    <div><label style="font-size:13px;font-weight:bold;color:var(--pri-dark);">会議・委員会種別</label>';
       h += '      <select id="cm-category" onchange="onCommitteeTypeChange()" style="width:100%;padding:8px;border:1.5px solid var(--bdr);border-radius:8px;">';
       h += '        <option value="事例検討会（ケース会議）">事例検討会（ケース会議）</option>';
-      h += '        <option value="身体拘束適正化委員会">身体拘束適正化委員会</option>';
+      h += '        <option value="身体拘束廃止・防止委員会">身体拘束廃止・防止委員会</option>';
       h += '        <option value="虐待防止委員会">虐待防止委員会</option>';
       h += '        <option value="感染症対策委員会">感染症対策委員会</option>';
       h += '        <option value="BCP（業務継続計画）委員会">BCP（業務継続計画）委員会</option>';
@@ -6951,7 +7161,7 @@
     }
 
     async function generateCommitteeWithAI() {
-      var cat = el('cm-category') ? el('cm-category').value : '身体拘束適正化委員会';
+      var cat = el('cm-category') ? el('cm-category').value : '身体拘束廃止・防止委員会';
       var btn = el('btn-ai-committee');
       if (btn) { btn.disabled = true; btn.textContent = '⏳ 作成中...'; }
 
@@ -7040,7 +7250,7 @@
             agenda: '1. 対象利用者（Aさん）の最近の体調・通所リズム・作業意欲の共有\n2. 得意な作業（細かな仕分け・梱包等）と負担を感じやすい場面の整理\n3. 作業環境の調整（席配置・手順書・声かけ方法）の検討',
             decisions: '・強みを活かした作業工程と役割分担を継続し、成功体験につながるフィードバックを行う。\n・手順の視覚化（チェックリスト等）と適宜休憩の声かけを取り入れ、安心して作業できる環境を整える。\n・1ヶ月後に支援経過を振り返り、個別支援計画の達成状況を確認する。'
           },
-          '身体拘束適正化委員会': {
+          '身体拘束廃止・防止委員会': {
             agenda: '1. 事業所における身体拘束ゼロの継続確認と指針の点検\n2. 現場におけるスピーチロック（言葉の拘束）のヒヤリハット事例共有\n3. 法定研修「スピーチロック防止と代替支援」の受講進捗確認',
             decisions: '・「ちょっと待って」ではなく具体的な見通し（◯分後など）を伝える声かけを全職員で徹底する。\n・作業環境や動線を調整し、利用者が落ち着いて過ごせる環境づくりを継続する。\n・全職員の法定研修受講100%達成と日々の振り返りを徹底する。'
           },
@@ -7061,7 +7271,7 @@
             decisions: '・生豆および焙煎豆のハンドピック（異物・欠点豆除去）と入室前の粘着ローラー・手洗いを徹底する。\n・毎日のHACCP衛生チェック表を漏れなく記録し、1年間適切にファイリング保管する。'
           }
         };
-        var p = presets[cat] || presets['身体拘束適正化委員会'];
+        var p = presets[cat] || presets['身体拘束廃止・防止委員会'];
         if (el('cm-agenda')) el('cm-agenda').value = p.agenda;
         if (el('cm-decisions')) el('cm-decisions').value = p.decisions;
       }
@@ -7074,7 +7284,7 @@
     }
 
     async function saveCommitteeMinutes() {
-      var cat = el('cm-category') ? el('cm-category').value : '身体拘束適正化委員会';
+      var cat = el('cm-category') ? el('cm-category').value : '身体拘束廃止・防止委員会';
       var isCase = (cat.indexOf('事例検討会') >= 0);
       var date = el('cm-date').value || todayStr();
       var title = el('cm-title').value || (cat + ' 議事録');
