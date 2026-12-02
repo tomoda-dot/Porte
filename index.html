@@ -6420,6 +6420,20 @@ function calcUserStopSubtext(r, index, totalStops, u) {
 // ═══ BMI測定管理 ═══
 var _bmiYm = nowYM(), _bmiMealOnly = true, _bmiSearch = '', _bmiRecords = [], _bmiAllRecords = [];
 
+function _getBmiPrevYm(ym) {
+  var p = String(ym || nowYM()).split('-');
+  var y = Number(p[0]), m = Number(p[1]) - 1;
+  if (m < 1) { m = 12; y--; }
+  return y + '-' + String(m).padStart(2, '0');
+}
+
+function _getPrevBmiRecord(userId, ym) {
+  var prevYm = _getBmiPrevYm(ym || _bmiYm);
+  return _bmiAllRecords.find(function(r) {
+    return String(r.userId) === String(userId) && String(r.date || '').startsWith(prevYm);
+  }) || null;
+}
+
 function _calcBmiValue(hCm, wKg) {
   var h = Number(hCm), w = Number(wKg);
   if (!h || !w || h <= 0 || w <= 0) return null;
@@ -6494,13 +6508,7 @@ function _drawBmiView(c) {
     }
 
     // 前月データ取得
-    var prevYm = (function(ym) {
-      var p = ym.split('-');
-      var y = Number(p[0]), m = Number(p[1]) - 1;
-      if (m < 1) { m = 12; y--; }
-      return y + '-' + String(m).padStart(2, '0');
-    })(_bmiYm);
-    var prevRec = _bmiAllRecords.find(function(r) { return String(r.userId) === String(u.id) && String(r.date || '').startsWith(prevYm); });
+    var prevRec = _getPrevBmiRecord(u.id, _bmiYm);
 
     return {
       user: u,
@@ -6524,8 +6532,9 @@ function _drawBmiView(c) {
           '🍚 食事提供加算対象のみ表示 (' + totalMealTargetCount + '名)' +
         '</label>' +
       '</div>' +
-      '<div style="margin-left:auto;display:flex;gap:8px;align-items:center">' +
+      '<div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
         '<input type="text" placeholder="🔍 名前・フリガナ検索..." value="' + esc(_bmiSearch) + '" oninput="_bmiSearch=this.value;_drawBmiView()" style="padding:6px 12px;border-radius:6px;border:1px solid #ccc;font-size:13px;width:180px">' +
+        '<button class="bg" onclick="copyPrevMonthBmiBatch()" style="font-size:12px;background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;font-weight:700" title="当月未測定の利用者に前月のBMI測定データを一括コピーします">📋 前月分を一括コピー</button>' +
         '<button class="bg" onclick="batchFillPastMealRateBtn()" style="font-size:12px;background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7;font-weight:700" title="お弁当提供実績の摂食率に「完食(10割)」を一括反映します">🍱 完食(10割)を一括反映</button>' +
         '<button class="bg" onclick="printBmiReport()" style="font-size:12px">𖤂 印刷</button>' +
         '<button class="bg" onclick="exportBmiCSV()" style="font-size:12px">📥 CSV出力</button>' +
@@ -6591,15 +6600,28 @@ function openBmiEditModal(userId) {
   var u = S.users.find(function(x) { return String(x.id) === String(userId); });
   if (!u) return;
   var rec = _bmiRecords.find(function(r) { return String(r.userId) === String(userId); });
+  var prevYm = _getBmiPrevYm(_bmiYm);
+  var prevRec = _getPrevBmiRecord(userId, _bmiYm);
   var defaultDate = (rec && rec.date) ? rec.date : (today().startsWith(_bmiYm) ? today() : (_bmiYm + '-01'));
   var hVal = rec ? (rec.heightCm || u.height || '') : (u.height || '');
   var wVal = rec ? (rec.weightKg || '') : '';
   var notesVal = rec ? (rec.notes || '') : '';
   var initialBmi = _calcBmiValue(hVal, wVal);
 
+  var prevBarHtml = prevRec
+    ? '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 12px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
+        '<div style="font-size:12px;color:#1e40af">' +
+          '<div style="font-weight:700;margin-bottom:2px">前月記録 (' + esc(prevYm) + ')</div>' +
+          '<div>身長: <strong>' + (prevRec.heightCm ? esc(prevRec.heightCm) + 'cm' : '-') + '</strong> / 体重: <strong>' + (prevRec.weightKg ? esc(prevRec.weightKg) + 'kg' : '-') + '</strong></div>' +
+        '</div>' +
+        '<button type="button" class="bg" onclick="copyPrevBmiToModal(\'' + u.id + '\')" style="font-size:12px;background:#fff;color:#1d4ed8;border:1px solid #93c5fd;font-weight:700;padding:5px 10px;white-space:nowrap">📋 前月分をコピー</button>' +
+      '</div>'
+    : '<div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:12px;color:var(--sub)">前月 (' + esc(prevYm) + ') の測定記録はありません</div>';
+
   document.getElementById('common-modal').innerHTML =
     '<div class="overlay" onclick="closeModal(\'common-modal\')"><div class="modal" style="width:500px" onclick="event.stopPropagation()">' +
     '<div class="modal-hd"><h3>⚖️ BMI測定記録 - ' + esc(u.name) + ' 様</h3><button class="modal-close" onclick="closeModal(\'common-modal\')">✕</button></div>' +
+    prevBarHtml +
     '<div class="field"><label>測定日</label><input type="date" id="bmi-m-date" value="' + defaultDate + '" style="width:100%"></div>' +
     '<div class="grid2">' +
       '<div class="field"><label>身長 (cm)</label><input type="number" step="0.1" id="bmi-m-h" value="' + hVal + '" placeholder="165.0" oninput="_updateModalBmiCalc()" style="width:100%"></div>' +
@@ -6618,6 +6640,92 @@ function openBmiEditModal(userId) {
       '<button class="bg" onclick="closeModal(\'common-modal\')">キャンセル</button>' +
       '<button class="bp" onclick="saveBmiRecord(\'' + u.id + '\')">保存</button>' +
     '</div></div></div>';
+}
+
+function copyPrevBmiToModal(userId) {
+  var u = S.users.find(function(x) { return String(x.id) === String(userId); });
+  var prevRec = _getPrevBmiRecord(userId, _bmiYm);
+  if (!prevRec) {
+    toast('前月の測定記録がありません');
+    return;
+  }
+  var hEl = document.getElementById('bmi-m-h');
+  var wEl = document.getElementById('bmi-m-w');
+  var nEl = document.getElementById('bmi-m-notes');
+  if (hEl) hEl.value = prevRec.heightCm || (u && u.height) || '';
+  if (wEl) wEl.value = prevRec.weightKg || '';
+  if (nEl) nEl.value = prevRec.notes || '';
+  _updateModalBmiCalc();
+  toast('📋 前月分のデータを入力欄にコピーしました');
+}
+
+async function copyPrevMonthBmiBatch() {
+  var prevYm = _getBmiPrevYm(_bmiYm);
+  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm + '-31'); });
+  var targetUsers = activeUsers.filter(function(u) {
+    if (_bmiMealOnly && !_isMealAdditionTarget(u, _bmiYm)) return false;
+    return true;
+  });
+
+  var candidates = [];
+  var alreadyMeasured = 0;
+  var noPrevData = 0;
+  targetUsers.forEach(function(u) {
+    var rec = _bmiRecords.find(function(r) { return String(r.userId) === String(u.id); });
+    if (rec && (rec.weightKg || rec.bmi)) {
+      alreadyMeasured++;
+      return;
+    }
+    var prevRec = _getPrevBmiRecord(u.id, _bmiYm);
+    if (!prevRec || !prevRec.weightKg) {
+      noPrevData++;
+      return;
+    }
+    candidates.push({ user: u, prevRec: prevRec });
+  });
+
+  if (candidates.length === 0) {
+    if (alreadyMeasured === targetUsers.length && targetUsers.length > 0) {
+      await cAlert('対象の利用者全員の当月データがすでに入力されています。');
+    } else {
+      await cAlert('コピー対象となる前月（' + prevYm + '）のBMI測定データがありません。');
+    }
+    return;
+  }
+
+  var copyDate = today().startsWith(_bmiYm) ? today() : (_bmiYm + '-01');
+  var msg = '前月（' + prevYm + '）のBMI測定データを、当月（' + _bmiYm + '）未測定の ' + candidates.length + ' 名に一括コピーしますか？\n\n' +
+    '・測定日: ' + copyDate + '\n' +
+    '※すでに当月入力済みの利用者（' + alreadyMeasured + '名）は上書きされません。';
+  if (!await cConfirm(msg)) return;
+
+  if (!lockUI()) return;
+  try {
+    var copied = 0;
+    for (var i = 0; i < candidates.length; i++) {
+      var u = candidates[i].user;
+      var p = candidates[i].prevRec;
+      var hVal = p.heightCm ? Number(p.heightCm) : (u.height ? Number(u.height) : null);
+      var wVal = Number(p.weightKg);
+      var bmiVal = _calcBmiValue(hVal, wVal);
+      await gas('saveBmiRecord', {
+        userId: u.id,
+        userName: u.name,
+        date: copyDate,
+        heightCm: hVal,
+        weightKg: wVal,
+        bmi: bmiVal,
+        notes: p.notes || ''
+      });
+      copied++;
+    }
+    toast('✅ 前月分のBMIデータを ' + copied + ' 名にコピーしました');
+    await renderBmi(document.getElementById('content'));
+  } catch (e) {
+    await cAlert('一括コピーに失敗しました: ' + e);
+  } finally {
+    unlockUI();
+  }
 }
 
 function _updateModalBmiCalc() {
