@@ -637,16 +637,49 @@
     }
 
     function getSupabaseCredentials() {
-      const url = (typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL) ? SUPABASE_URL : localStorage.getItem('porte_sb_url');
-      const key = (typeof SUPABASE_KEY !== 'undefined' && SUPABASE_KEY) ? SUPABASE_KEY : localStorage.getItem('porte_sb_key');
+      const url = (typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL) ? SUPABASE_URL : (localStorage.getItem('porte_supabase_url') || localStorage.getItem('porte_sb_url'));
+      const key = (typeof SUPABASE_KEY !== 'undefined' && SUPABASE_KEY) ? SUPABASE_KEY : (localStorage.getItem('porte_supabase_key') || localStorage.getItem('porte_sb_key'));
       return { url, key };
     }
 
-    async function saveSettingToSupabase(keyName, jsonValueStr) {
+    let _menuSbClient = null;
+    let _menuSbClientKey = '';
+    let _menuSbAuthPromise = null;
+
+    async function getAuthenticatedSupabaseClient() {
       const { url, key } = getSupabaseCredentials();
-      if (!url || !key || typeof supabase === 'undefined') return;
+      if (!url || !key || typeof supabase === 'undefined') return null;
+
+      const cacheKey = `${url}|${key}`;
+      if (!_menuSbClient || _menuSbClientKey !== cacheKey) {
+        _menuSbClient = supabase.createClient(url, key);
+        _menuSbClientKey = cacheKey;
+        _menuSbAuthPromise = null;
+      }
+
+      if (_menuSbClient.auth) {
+        try {
+          const res = await _menuSbClient.auth.getSession();
+          if (!res || !res.data || !res.data.session) {
+            if (!_menuSbAuthPromise) {
+              _menuSbAuthPromise = _menuSbClient.auth.signInAnonymously()
+                .catch(e => { console.warn('signInAnonymously:', e); })
+                .finally(() => { _menuSbAuthPromise = null; });
+            }
+            await _menuSbAuthPromise;
+          }
+        } catch (e) {
+          console.warn('getAuthenticatedSupabaseClient auth error:', e);
+        }
+      }
+
+      return _menuSbClient;
+    }
+
+    async function saveSettingToSupabase(keyName, jsonValueStr) {
       try {
-        const SB = supabase.createClient(url, key);
+        const SB = await getAuthenticatedSupabaseClient();
+        if (!SB) return;
         const checkRes = await SB.from('設定').select('key').eq('key', keyName);
         if (checkRes.data && checkRes.data.length > 0) {
           await SB.from('設定').update({ value: jsonValueStr }).eq('key', keyName);
@@ -932,10 +965,9 @@
     }
 
     async function syncFromSupabase() {
-      const { url, key } = getSupabaseCredentials();
-      if (!url || !key || typeof supabase === 'undefined') return;
       try {
-        const SB = supabase.createClient(url, key);
+        const SB = await getAuthenticatedSupabaseClient();
+        if (!SB) return;
         const keysToFetch = ['bento_master', 'bento_todays_menu', 'bento_order_history', 'bento_daily_orders', 'bento_porte_users', 'bento_porte_users_date'];
         const settingsRes = await SB.from('設定').select('*').in('key', keysToFetch);
         if (settingsRes.data && settingsRes.data.length > 0) {
@@ -1422,12 +1454,10 @@
     // ─── 端末間同期（ページ開いた時・フォーカス切替時・Supabase Realtime変更検知時） ───
     let bentoRealtimeChannelMenu = null;
 
-    function initSupabaseRealtimeMenu() {
-      const { url, key } = getSupabaseCredentials();
-      if (!url || !key || typeof supabase === 'undefined') return;
-
+    async function initSupabaseRealtimeMenu() {
       try {
-        const SB = supabase.createClient(url, key);
+        const SB = await getAuthenticatedSupabaseClient();
+        if (!SB) return;
         if (bentoRealtimeChannelMenu) {
           SB.removeChannel(bentoRealtimeChannelMenu);
         }

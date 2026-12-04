@@ -98,11 +98,10 @@ let tableShowAll = false;
 let tempModalLots = [];
 
 let bentoRealtimeChannelApp = null;
-function initSupabaseRealtimeApp() {
-  const { url, key } = getSupabaseCredentials();
-  if (!url || !key || typeof supabase === 'undefined') return;
+async function initSupabaseRealtimeApp() {
   try {
-    const SB = supabase.createClient(url, key);
+    const SB = await getAuthenticatedSupabaseClient();
+    if (!SB) return;
     if (bentoRealtimeChannelApp) {
       SB.removeChannel(bentoRealtimeChannelApp);
     }
@@ -708,10 +707,9 @@ function saveDailyOrders() {
 }
 
 async function saveSettingToSupabase(keyName, jsonValueStr) {
-  const { url, key } = getSupabaseCredentials();
-  if (!url || !key || typeof supabase === 'undefined') return;
   try {
-    const SB = supabase.createClient(url, key);
+    const SB = await getAuthenticatedSupabaseClient();
+    if (!SB) return;
     const checkRes = await SB.from('設定').select('key').eq('key', keyName);
     if (checkRes.data && checkRes.data.length > 0) {
       await SB.from('設定').update({ value: jsonValueStr }).eq('key', keyName);
@@ -890,11 +888,9 @@ function mergeOrderHistory(remoteHist, localHist) {
 
 // Supabase データベース同期機能 (複数端末間リアルタイム共有)
 async function syncFromSupabase() {
-  const { url, key } = getSupabaseCredentials();
-  if (!url || !key || typeof supabase === 'undefined') return;
-
   try {
-    const SB = supabase.createClient(url, key);
+    const SB = await getAuthenticatedSupabaseClient();
+    if (!SB) return;
 
     // 設定テーブルから商品マスター＆入荷ロットデータ＆利用者注文データを一括読み込み（全端末共有）
     const keysToFetch = ['bento_master', 'bento_todays_menu', 'bento_order_history', 'bento_daily_orders', 'bento_porte_users', 'bento_porte_users_date'];
@@ -1102,10 +1098,9 @@ async function saveMasterToSupabase() {
   localStorage.setItem('bento_master', JSON.stringify(bentoMaster));
   await saveSettingToSupabase('bento_master', JSON.stringify(bentoMaster));
 
-  const { url, key } = getSupabaseCredentials();
-  if (!url || !key || typeof supabase === 'undefined') return;
   try {
-    const SB = supabase.createClient(url, key);
+    const SB = await getAuthenticatedSupabaseClient();
+    if (!SB) return;
     const rows = bentoMaster.map(b => ({
       id: b.id,
       name: b.name,
@@ -1124,10 +1119,9 @@ async function saveTodaysMenuToSupabase() {
   localStorage.setItem('bento_todays_menu', JSON.stringify(todaysMenuIds));
   await saveSettingToSupabase('bento_todays_menu', JSON.stringify(todaysMenuIds));
 
-  const { url, key } = getSupabaseCredentials();
-  if (!url || !key || typeof supabase === 'undefined') return;
   try {
-    const SB = supabase.createClient(url, key);
+    const SB = await getAuthenticatedSupabaseClient();
+    if (!SB) return;
     await SB.from('bento_todays_menu').upsert({
       id: 'today',
       todays_ids: todaysMenuIds,
@@ -1140,10 +1134,9 @@ async function saveOrderHistoryToSupabase() {
   localStorage.setItem('bento_order_history', JSON.stringify(orderHistory));
   await saveSettingToSupabase('bento_order_history', JSON.stringify(orderHistory));
 
-  const { url, key } = getSupabaseCredentials();
-  if (!url || !key || typeof supabase === 'undefined') return;
   try {
-    const SB = supabase.createClient(url, key);
+    const SB = await getAuthenticatedSupabaseClient();
+    if (!SB) return;
     if (orderHistory.length > 0) {
       const top = orderHistory[0];
       await SB.from('bento_orders').upsert({
@@ -1372,7 +1365,11 @@ async function syncMonthlyAttendanceToDailyOrders(targetMonth) {
 
   isSyncingMonthlyAttendance = true;
   try {
-    const SB = supabase.createClient(url, key);
+    const SB = await getAuthenticatedSupabaseClient();
+    if (!SB) {
+      isSyncingMonthlyAttendance = false;
+      return;
+    }
     const { data: attList, error } = await SB.from('出欠').select('*').like('date', `${targetMonth}%`);
     if (error || !attList || attList.length === 0) {
       isSyncingMonthlyAttendance = false;
@@ -3182,6 +3179,40 @@ function getSupabaseCredentials() {
   return { url, key };
 }
 
+let _bentoSbClient = null;
+let _bentoSbClientKey = '';
+let _bentoSbAuthPromise = null;
+
+async function getAuthenticatedSupabaseClient() {
+  const { url, key } = getSupabaseCredentials();
+  if (!url || !key || typeof supabase === 'undefined') return null;
+
+  const cacheKey = `${url}|${key}`;
+  if (!_bentoSbClient || _bentoSbClientKey !== cacheKey) {
+    _bentoSbClient = supabase.createClient(url, key);
+    _bentoSbClientKey = cacheKey;
+    _bentoSbAuthPromise = null;
+  }
+
+  if (_bentoSbClient.auth) {
+    try {
+      const res = await _bentoSbClient.auth.getSession();
+      if (!res || !res.data || !res.data.session) {
+        if (!_bentoSbAuthPromise) {
+          _bentoSbAuthPromise = _bentoSbClient.auth.signInAnonymously()
+            .catch(e => { console.warn('signInAnonymously:', e); })
+            .finally(() => { _bentoSbAuthPromise = null; });
+        }
+        await _bentoSbAuthPromise;
+      }
+    } catch (e) {
+      console.warn('getAuthenticatedSupabaseClient auth error:', e);
+    }
+  }
+
+  return _bentoSbClient;
+}
+
 function openSupabaseConfigModal() {
   const { url, key } = getSupabaseCredentials();
   const urlInput = document.getElementById('supabaseUrlInput');
@@ -3235,7 +3266,8 @@ async function fetchPorteDbAttendance(isAutoLoad = false) {
   }
 
   try {
-    const SB = supabase.createClient(url, key);
+    const SB = await getAuthenticatedSupabaseClient();
+    if (!SB) return;
     
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -4158,12 +4190,10 @@ function showToast(message, type = 'info') {
 // ─── 端末間同期（ページ開いた時・フォーカス切替時・Supabase Realtime変更検知時） ───
 let bentoRealtimeChannel = null;
 
-function initSupabaseRealtime() {
-  const { url, key } = getSupabaseCredentials();
-  if (!url || !key || typeof supabase === 'undefined') return;
-
+async function initSupabaseRealtime() {
   try {
-    const SB = supabase.createClient(url, key);
+    const SB = await getAuthenticatedSupabaseClient();
+    if (!SB) return;
     if (bentoRealtimeChannel) {
       SB.removeChannel(bentoRealtimeChannel);
     }
