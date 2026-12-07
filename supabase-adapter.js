@@ -1138,6 +1138,20 @@ async function _calcWageDetailPerUser(ym) {
   try { configuredAls = JSON.parse(settings.allowances || '[]'); } catch (e) { }
   var activeAls = configuredAls.filter(function (a) { return a.enabled !== false; });
 
+  var confirmedUserMap = null;
+  try {
+    var confRaw = settings['wageConfirmed_' + ym];
+    if (confRaw) {
+      var confObj = (typeof confRaw === 'string') ? JSON.parse(confRaw) : confRaw;
+      if (confObj && confObj.confirmed && Array.isArray(confObj.users)) {
+        confirmedUserMap = {};
+        confObj.users.forEach(function (cu) {
+          if (cu && cu.userId !== undefined) confirmedUserMap[String(cu.userId)] = cu;
+        });
+      }
+    }
+  } catch (e) { }
+
   var result = [];
   us.forEach(function (user) {
     if ((user.enrollDate && user.enrollDate > ym + '-31') || (user.endDate && user.endDate < ym + '-01')) return;
@@ -1234,6 +1248,32 @@ async function _calcWageDetailPerUser(ym) {
 
     var copayLimit = parseInt(String(user.copayAmount || '0').replace(/[,円]/g, '')) || 0;
     var copayDed = (copayLimit > 0 && recs.length > 0) ? Math.min(copayLimit, Math.floor(recs.length * 604 * 10.54 * 0.1)) : 0;
+
+    if (confirmedUserMap && confirmedUserMap[String(user.id)]) {
+      var cu = confirmedUserMap[String(user.id)];
+      var effWorkSub = Math.max(0, Number(cu.allocatedGross) - bonus);
+      if (Number(cu.allocatedGross) < bonus) {
+        bonus = Math.max(0, Number(cu.allocatedGross));
+      }
+      if (effWorkSub !== wSub) {
+        if (items.length > 0 && wSub > 0) {
+          var itemRatio = effWorkSub / wSub;
+          var scaledSum = 0;
+          items.forEach(function (it) {
+            it.wage = Math.floor(it.wage * itemRatio);
+            scaledSum += it.wage;
+          });
+          var itemRem = effWorkSub - scaledSum;
+          if (itemRem !== 0) {
+            var maxIt = items.reduce(function (p, c) { return (c.wage > p.wage) ? c : p; }, items[0]);
+            if (maxIt) maxIt.wage += itemRem;
+          }
+        } else if (items.length === 1) {
+          items[0].wage = effWorkSub;
+        }
+        wSub = effWorkSub;
+      }
+    }
 
     result.push({ id: user.id, name: user.name, bentoPaymentMethod: pmRaw, days: recs.length, items: items, workSubtotal: wSub, kaikin: kk.kaikin, allowances: userAllowances, bonus: bonus, transportAllowance: tTrans, bentoCount: bc, bentoDeductCount: bcDeduct, bentoDailyCount: bcDaily, bentoNextCount: bcNext, bentoDed: bcDeduct * bentoPrice, bentoPrice: bentoPrice, copayLimit: copayLimit, copayDed: copayDed, total: wSub + bonus - bcDeduct * bentoPrice - copayDed + tTrans });
   });
@@ -1367,6 +1407,22 @@ async function _calcAnnualWageDetail(fiscalYear) {
   var ANN_KAIKIN_BONUS = 3000;
   var svcExcludeMap = {};
   try { svcExcludeMap = JSON.parse(settings.svcTimeExcludeMap || '{}'); } catch (e) { }
+  var confirmedByMonth = {};
+  months.forEach(function (ym) {
+    try {
+      var rawC = settings['wageConfirmed_' + ym];
+      if (rawC) {
+        var parsedC = (typeof rawC === 'string') ? JSON.parse(rawC) : rawC;
+        if (parsedC && parsedC.confirmed && Array.isArray(parsedC.users)) {
+          var uMap = {};
+          parsedC.users.forEach(function (cu) {
+            if (cu && cu.userId !== undefined) uMap[String(cu.userId)] = cu;
+          });
+          confirmedByMonth[ym] = uMap;
+        }
+      }
+    } catch (e) { }
+  });
   var result = [];
   us.forEach(function (user) {
     var monthData = [], yearDays = 0, yearHours = 0, yearServiceHours = 0, yearWage = 0;
@@ -1410,8 +1466,12 @@ async function _calcAnnualWageDetail(fiscalYear) {
           if (annKk.kaikin) { annBonus = ANN_KAIKIN_BONUS; }
         }
       }
-      monthData.push({ ym: ym, days: days, hours: Math.round(hours * 100) / 100, serviceHours: Math.round(svcH * 100) / 100, wage: Math.round(wage + annBonus) });
-      yearDays += days; yearHours += hours; yearServiceHours += svcH; yearWage += wage + annBonus;
+      var finalMonthWage = Math.round(wage + annBonus);
+      if (confirmedByMonth[ym] && confirmedByMonth[ym][String(user.id)]) {
+        finalMonthWage = Math.round(Number(confirmedByMonth[ym][String(user.id)].allocatedGross) || 0);
+      }
+      monthData.push({ ym: ym, days: days, hours: Math.round(hours * 100) / 100, serviceHours: Math.round(svcH * 100) / 100, wage: finalMonthWage });
+      yearDays += days; yearHours += hours; yearServiceHours += svcH; yearWage += finalMonthWage;
     });
     if (yearDays === 0) return;
     var initials = ''; var fn = user.furigana || '';
