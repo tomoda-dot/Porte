@@ -2333,16 +2333,13 @@ async function saveAttDaily(uid, ds){
       await renderCalendar(document.getElementById('content'));
       showDD(ds);
     }else if(S.tab==='attendance'){
-      if(S.attSubTab==='monthly'){
-        loadAttMonthly();
-      }else{
-        renderAttendance(document.getElementById('content'));
-      }
+      await renderAttendance(document.getElementById('content'));
     }
   }catch(e){
     resetBtn();
     await cAlert('保存失敗: '+e);
   }finally{
+    resetBtn();
     unlockUI();
   }
 }
