@@ -7542,11 +7542,139 @@ async function renderWages(c){
   }else if(S.wagesSubTab==='simulator'){
     renderWageSimulator(c);
   }else{
-    c.innerHTML='<div class="hd-row"><h2>💰 工賃管理</h2><input type="month" value="'+wM+'" onchange="wM=this.value;loadW()"></div>'+
+    var pCfg = getWageProrateConfig(wM);
+    var quickBtns = [50000, 80000, 100000, 150000, 200000, 300000].map(function(v){
+      return '<button type="button" class="bg" onclick="setWageProrateRevenue('+v+')" style="font-size:11px;padding:4px 8px;border-radius:4px">'+(v/10000)+'万</button>';
+    }).join('');
+    c.innerHTML='<div class="hd-row"><h2>💰 工賃管理</h2><input type="month" value="'+wM+'" onchange="wM=this.value;renderWages(document.getElementById(\'content\'))"></div>'+
       getWagesSubTabs()+
-      '<div class="stats" id="w-st"></div><div class="card"><div class="card-hd"><span class="card-t">'+fmtMonth(wM)+' 工賃一覧</span></div><div class="tbl-wrap" id="w-tbl">読み込み中...</div></div>';
+      '<div class="card no-print" style="margin-bottom:14px;background:#fbf9f6;border:1.5px solid #e2d9cd;padding:12px 16px">'+
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">'+
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
+            '<span style="font-weight:700;font-size:13px;color:var(--pri)">💼 生産活動売上（工賃原資）:</span>'+
+            '<div style="display:inline-flex;align-items:center;gap:4px">'+
+              '<span style="font-weight:700;color:var(--sub)">¥</span>'+
+              '<input type="number" id="w-rev-input" value="'+(pCfg.revenue||'')+'" placeholder="未設定" step="10000" min="0" oninput="setWageProrateRevenue(this.value,true)" style="width:125px;padding:5px 9px;font-size:14px;font-weight:700;border:1.5px solid var(--bdr);border-radius:6px;text-align:right">'+
+            '</div>'+
+            '<div style="display:inline-flex;gap:4px;flex-wrap:wrap">'+
+              quickBtns+
+              '<button type="button" class="bg" onclick="setWageProrateRevenue(0)" style="font-size:11px;padding:4px 8px;border-radius:4px;color:var(--sub)">クリア</button>'+
+            '</div>'+
+          '</div>'+
+          '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+
+            '<label style="font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;margin-bottom:0">'+
+              '<input type="checkbox" id="w-prorate-toggle" '+(pCfg.enabled?'checked':'')+' onchange="setWageProrateEnabled(this.checked)">'+
+              '<span>売上超過時に按分配分（原資内調整）</span>'+
+            '</label>'+
+            '<button type="button" class="bp" onclick="saveWageProrateConfig()" style="font-size:11px;padding:5px 11px">💾 原資設定を保存</button>'+
+          '</div>'+
+        '</div>'+
+        '<div id="w-prorate-status" style="margin-top:8px;font-size:12px;color:var(--sub)"></div>'+
+      '</div>'+
+      '<div class="stats" id="w-st"></div>'+
+      '<div class="card"><div class="card-hd" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'+
+        '<span class="card-t">'+fmtMonth(wM)+' 工賃一覧</span>'+
+        '<div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap">'+
+          '<button type="button" class="bp" onclick="openWageProrateNoticeModal()" style="font-size:12px;padding:5px 12px;background:#6a1b9a;border-color:#6a1b9a" title="各個人向けの按分工賃決定通知書・案内文・証明書を印刷">📜 個人別按分案内文・証明書</button>'+
+        '</div>'+
+      '</div><div class="tbl-wrap" id="w-tbl">読み込み中...</div></div>';
     loadW();
   }
+}
+
+// ── 工賃一覧：按分システムヘルパー ──
+window._wageProrateState = window._wageProrateState || {};
+window._lastWageCalcData = null;
+
+function getWageProrateConfig(ym){
+  if(window._wageProrateState[ym]) return window._wageProrateState[ym];
+  var saved = S.settings && S.settings['wageProrate_' + ym];
+  var cfg = { revenue: 0, enabled: true };
+  if(saved){
+    try{
+      var parsed = (typeof saved === 'string') ? JSON.parse(saved) : saved;
+      if(parsed && typeof parsed === 'object'){
+        cfg.revenue = Math.max(0, Number(parsed.revenue) || 0);
+        cfg.enabled = (parsed.enabled !== false);
+      }
+    }catch(e){}
+  }
+  window._wageProrateState[ym] = cfg;
+  return cfg;
+}
+
+function setWageProrateRevenue(val, fromInput){
+  var cfg = getWageProrateConfig(wM);
+  var num = Math.max(0, Math.floor(Number(val) || 0));
+  cfg.revenue = num;
+  if(!fromInput){
+    var inp = document.getElementById('w-rev-input');
+    if(inp) inp.value = num > 0 ? num : '';
+  }
+  renderWageCalcResult();
+}
+
+function setWageProrateEnabled(flag){
+  var cfg = getWageProrateConfig(wM);
+  cfg.enabled = !!flag;
+  renderWageCalcResult();
+}
+
+async function saveWageProrateConfig(){
+  var cfg = getWageProrateConfig(wM);
+  try{
+    var key = 'wageProrate_' + wM;
+    var val = JSON.stringify({ revenue: cfg.revenue, enabled: cfg.enabled });
+    await gas('saveSetting', key, val);
+    if(S.settings) S.settings[key] = val;
+    toast('✅ ' + fmtMonth(wM) + 'の工賃原資・按分設定を保存しました');
+  }catch(e){
+    await cAlert('保存に失敗しました: ' + e);
+  }
+}
+
+function openWageProrateNoticeModal(){
+  var st = window._lastWageCalcData;
+  if(!st || !st.data || st.data.length === 0){
+    toast('⚠️ 対象月の工賃データがありません');
+    return;
+  }
+  var cfg = getWageProrateConfig(st.ym);
+  var totalGross = st.totalGross || 0;
+  var rev = Number(cfg.revenue) || 0;
+  var isOver = (rev > 0 && totalGross > rev);
+  var mode = cfg.enabled ? 'auto' : 'raw';
+
+  _simState = {
+    ym: st.ym,
+    revenue: rev > 0 ? rev : totalGross,
+    mode: mode,
+    isOver: isOver,
+    totalGross: totalGross,
+    totalAllocated: st.totalAllocated,
+    activeCount: st.data.length,
+    users: st.data.map(function(d){
+      var avgRate = d.tH > 0 ? Math.round(d.tW / d.tH) : 0;
+      var alDesc = (d.alDetails && d.alDetails.length > 0)
+        ? d.alDetails.map(function(a){ return a.name.replace(/手当$/, '') + ' (¥' + fmtNum(a.amount) + ')'; }).join(', ')
+        : (d.bonus > 0 ? '手当合計 (¥' + fmtNum(d.bonus) + ')' : '手当なし');
+      return {
+        userId: d.u.id,
+        name: d.u.name,
+        workDays: d.d,
+        totalHours: Math.round(d.tH * 10) / 10,
+        rate: avgRate,
+        baseWage: Math.round(d.tW),
+        totalAllowance: d.bonus,
+        allowanceDesc: alDesc,
+        grossWage: d.grossWage,
+        allocatedWage: d.allocatedGross,
+        diffWage: d.prorateDiff,
+        isVirtual: false
+      };
+    })
+  };
+  openSimNoticeModal();
 }
 
 // 皆勤判定: 利用予定日すべてに「出席」or「通院」で出ていればtrue（遅刻・早退・欠席・体調不良はNG、未記録はスキップ）
@@ -7740,22 +7868,119 @@ async function loadW(){try{showLoading('w-tbl','工賃を計算中...');var attR
   var bdDaily=bcDaily*bentoPrice;
   var copayLimit = parseInt(String(u.copayAmount || '0').replace(/[,円]/g, '')) || 0;
   var copayDed = (copayLimit > 0 && recs.length > 0) ? Math.min(copayLimit, Math.floor(recs.length * 604 * 10.54 * 0.1)) : 0;
-  return{u:u,d:recs.length,tH:tH,tW:tW,bt:bt,kk:kk,bonus:bonus,alDetails:alResult.details,tTrans:tTrans,bc:bc,bcDeduct:bcDeduct,bcDaily:bcDaily,bcNext:bcNext,bd:bd,bdNext:bdNext,bdDaily:bdDaily,copayLimit:copayLimit,copayDed:copayDed,total:tW+bonus-bd-copayDed+tTrans};
+  var grossWage = Math.round(tW) + bonus;
+  return{u:u,d:recs.length,tH:tH,tW:tW,bt:bt,kk:kk,bonus:bonus,alDetails:alResult.details,tTrans:tTrans,bc:bc,bcDeduct:bcDeduct,bcDaily:bcDaily,bcNext:bcNext,bd:bd,bdNext:bdNext,bdDaily:bdDaily,copayLimit:copayLimit,copayDed:copayDed,grossWage:grossWage,allocatedGross:grossWage,prorateDiff:0,total:grossWage-bd-copayDed+tTrans};
 }).filter(function(d){return d.d>0;});
-var g=data.reduce(function(s,d){return s+d.total;},0);
-var th=data.reduce(function(s,d){return s+d.tH;},0);
-var kaikinCount=data.filter(function(d){return d.kk.kaikin;}).length;
-var seikinCount=data.filter(function(d){return !d.kk.kaikin&&d.kk.ng<=2&&d.kk.ok>0;}).length;
-var totalBonus=data.reduce(function(s,d){return s+d.bonus;},0);
-var totalTrans=data.reduce(function(s,d){return s+d.tTrans;},0);
-var totalBento=data.reduce(function(s,d){return s+d.bd;},0);
-var totalBentoAll=data.reduce(function(s,d){return s+d.bc;},0);
-var totalCopay=data.reduce(function(s,d){return s+d.copayDed;},0);
 
-  var totalWage=data.reduce(function(s,d){return s+d.tW;},0);
-  document.getElementById('w-st').innerHTML='<div class="stat"><div class="stat-l">対象者</div><div class="stat-v">'+data.length+'</div></div><div class="stat" style="border-color:#1565c0"><div class="stat-l">総時間</div><div class="stat-v" style="color:#1565c0">'+th.toFixed(1)+'h</div></div><div class="stat" style="border-color:var(--acc)"><div class="stat-l">工賃額</div><div class="stat-v" style="color:var(--acc)">¥'+Math.round(totalWage).toLocaleString()+'</div></div><div class="stat" style="border-color:var(--grn)"><div class="stat-l">🎁 手当合計</div><div class="stat-v" style="color:var(--grn)">¥'+totalBonus.toLocaleString()+'</div></div><div class="stat" style="border-color:#2e7d32"><div class="stat-l">💵 交通費(現金)</div><div class="stat-v" style="color:#2e7d32">¥'+totalTrans.toLocaleString()+'</div></div><div class="stat" style="border-color:#c62828"><div class="stat-l">🍱弁当控除</div><div class="stat-v" style="color:#c62828">-¥'+totalBento.toLocaleString()+'</div><div class="stat-s">全'+totalBentoAll+'食 (控除対象)</div></div>'+(totalCopay>0?'<div class="stat" style="border-color:#b71c1c"><div class="stat-l">👤自己負担控除</div><div class="stat-v" style="color:#b71c1c">-¥'+totalCopay.toLocaleString()+'</div></div>':'')+'<div class="stat" style="border-color:var(--pri)"><div class="stat-l">支給合計</div><div class="stat-v" style="color:var(--pri)">¥'+Math.round(g).toLocaleString()+'</div></div>';
-  document.getElementById('w-tbl').innerHTML=data.length===0?'<p style="color:var(--sub);padding:20px;text-align:center">記録なし</p>':
-    '<table style="font-size:12px;width:100%"><thead><tr style="background:#f5f0ea"><th style="padding:10px 8px;text-align:left">氏名</th><th style="padding:10px 4px;text-align:center;width:60px">日数</th><th style="padding:10px 4px;text-align:center;width:50px">時間</th><th style="padding:10px 8px;text-align:right;width:70px">工賃</th><th style="padding:10px 8px;text-align:right;width:70px">手当</th><th style="padding:10px 8px;text-align:right;width:65px">弁当代</th><th style="padding:10px 8px;text-align:right;width:75px">自己負担</th><th style="padding:10px 8px;text-align:right;width:80px">交通費(現金)</th><th style="padding:10px 8px;text-align:right;width:85px">合計</th></tr></thead><tbody>'+
+  window._lastWageCalcData = { ym: wM, data: data };
+  renderWageCalcResult();
+}catch(e){document.getElementById('w-tbl').innerHTML='失敗';}
+}
+
+function renderWageCalcResult(){
+  var st = window._lastWageCalcData;
+  if(!st || !st.data) return;
+  var data = st.data;
+  var cfg = getWageProrateConfig(st.ym);
+  var rev = Number(cfg.revenue) || 0;
+  var enabled = !!cfg.enabled;
+
+  var totalWage = data.reduce(function(s,d){return s+Math.round(d.tW);},0);
+  var totalBonus = data.reduce(function(s,d){return s+d.bonus;},0);
+  var totalGross = data.reduce(function(s,d){return s+d.grossWage;},0);
+  var isOver = (rev > 0 && totalGross > rev);
+  var isProrating = (enabled && isOver && totalGross > 0);
+  var prorateRatio = (isProrating && totalGross > 0) ? (rev / totalGross) : 1;
+
+  if(isProrating){
+    var allocatedSum = 0;
+    data.forEach(function(d){
+      d.allocatedGross = Math.floor(d.grossWage * prorateRatio);
+      d.prorateDiff = d.allocatedGross - d.grossWage;
+      allocatedSum += d.allocatedGross;
+    });
+    var rem = rev - allocatedSum;
+    if(rem > 0 && data.length > 0){
+      var maxUser = data.reduce(function(prev, curr){
+        return (curr.grossWage > prev.grossWage) ? curr : prev;
+      }, data[0]);
+      if(maxUser){
+        maxUser.allocatedGross += rem;
+        maxUser.prorateDiff = maxUser.allocatedGross - maxUser.grossWage;
+        allocatedSum += rem;
+      }
+    }
+    st.totalAllocated = allocatedSum;
+  } else {
+    data.forEach(function(d){
+      d.allocatedGross = d.grossWage;
+      d.prorateDiff = 0;
+    });
+    st.totalAllocated = totalGross;
+  }
+
+  data.forEach(function(d){
+    d.total = d.allocatedGross - d.bd - d.copayDed + d.tTrans;
+  });
+
+  st.totalGross = totalGross;
+  var totalProrateDiff = st.totalAllocated - totalGross;
+  var g = data.reduce(function(s,d){return s+d.total;},0);
+  var th = data.reduce(function(s,d){return s+d.tH;},0);
+  var totalTrans = data.reduce(function(s,d){return s+d.tTrans;},0);
+  var totalBento = data.reduce(function(s,d){return s+d.bd;},0);
+  var totalBentoAll = data.reduce(function(s,d){return s+d.bc;},0);
+  var totalCopay = data.reduce(function(s,d){return s+d.copayDed;},0);
+
+  // 原資・按分ステータスバー
+  var statusEl = document.getElementById('w-prorate-status');
+  if(statusEl){
+    var covPct = rev > 0 ? (Math.round(totalGross / rev * 1000) / 10) : 0;
+    var allocPct = (isProrating && totalGross > 0) ? (Math.round(rev / totalGross * 1000) / 10) : 100;
+    if(rev <= 0){
+      statusEl.innerHTML = '<span style="background:#f1f3f5;color:#666;padding:2px 8px;border-radius:10px;font-weight:700">原資未設定（通常計算）</span> <span style="margin-left:6px">生産活動売上（工賃原資）を入力すると、積算工賃合計（¥'+totalGross.toLocaleString()+'）が超過した際に自動で按分配分されます。</span>';
+    } else if(!isOver){
+      statusEl.innerHTML = '<span style="background:#e8f5e9;color:#2e7d32;padding:2px 8px;border-radius:10px;font-weight:700">✅ 原資範囲内（余力 +¥'+(rev-totalGross).toLocaleString()+'）</span> <span style="margin-left:6px">積算工賃合計 ¥'+totalGross.toLocaleString()+' ／ 原資 ¥'+rev.toLocaleString()+'（充当率 '+covPct+'%）</span>';
+    } else if(isProrating){
+      statusEl.innerHTML = '<span style="background:#ffebee;color:#c62828;padding:2px 8px;border-radius:10px;font-weight:700">⚠️ 売上超過 -¥'+(totalGross-rev).toLocaleString()+' → 按分配分中（按分率 '+allocPct+'%）</span> <span style="margin-left:6px">積算合計 ¥'+totalGross.toLocaleString()+' → 按分後 ¥'+st.totalAllocated.toLocaleString()+'（差額 -¥'+Math.abs(totalProrateDiff).toLocaleString()+'）</span>';
+    } else {
+      statusEl.innerHTML = '<span style="background:#fff3e0;color:#e65100;padding:2px 8px;border-radius:10px;font-weight:700">⚠️ 売上超過 -¥'+(totalGross-rev).toLocaleString()+'（按分OFF）</span> <span style="margin-left:6px">チェックをONにすると原資 ¥'+rev.toLocaleString()+' 内に自動按分されます。</span>';
+    }
+  }
+
+  // KPIカード
+  var stEl = document.getElementById('w-st');
+  if(stEl){
+    var allocPctStr = (isProrating && totalGross > 0) ? (Math.round(rev / totalGross * 1000) / 10) + '%' : '100%';
+    stEl.innerHTML =
+      '<div class="stat"><div class="stat-l">対象者</div><div class="stat-v">'+data.length+'</div></div>'+
+      '<div class="stat" style="border-color:#1565c0"><div class="stat-l">総時間</div><div class="stat-v" style="color:#1565c0">'+th.toFixed(1)+'h</div></div>'+
+      '<div class="stat" style="border-color:var(--acc)"><div class="stat-l">工賃額</div><div class="stat-v" style="color:var(--acc)">¥'+totalWage.toLocaleString()+'</div></div>'+
+      '<div class="stat" style="border-color:var(--grn)"><div class="stat-l">🎁 手当合計</div><div class="stat-v" style="color:var(--grn)">¥'+totalBonus.toLocaleString()+'</div></div>'+
+      (isProrating ? '<div class="stat" style="border-color:#c62828"><div class="stat-l">⚖️ 按分調整額</div><div class="stat-v" style="color:#c62828">-¥'+Math.abs(totalProrateDiff).toLocaleString()+'</div><div class="stat-s">原資 ¥'+rev.toLocaleString()+' (按分率 '+allocPctStr+')</div></div>' : '')+
+      '<div class="stat" style="border-color:#2e7d32"><div class="stat-l">💵 交通費(現金)</div><div class="stat-v" style="color:#2e7d32">¥'+totalTrans.toLocaleString()+'</div></div>'+
+      '<div class="stat" style="border-color:#c62828"><div class="stat-l">🍱弁当控除</div><div class="stat-v" style="color:#c62828">-¥'+totalBento.toLocaleString()+'</div><div class="stat-s">全'+totalBentoAll+'食 (控除対象)</div></div>'+
+      (totalCopay>0?'<div class="stat" style="border-color:#b71c1c"><div class="stat-l">👤自己負担控除</div><div class="stat-v" style="color:#b71c1c">-¥'+totalCopay.toLocaleString()+'</div></div>':'')+
+      '<div class="stat" style="border-color:var(--pri)"><div class="stat-l">支給合計</div><div class="stat-v" style="color:var(--pri)">¥'+Math.round(g).toLocaleString()+'</div>'+(isProrating?'<div class="stat-s" style="color:#c62828">按分適用後</div>':'')+'</div>';
+  }
+
+  // 一覧テーブル
+  var colSpan = isProrating ? 11 : 9;
+  var tblEl = document.getElementById('w-tbl');
+  if(!tblEl) return;
+  tblEl.innerHTML = data.length===0 ? '<p style="color:var(--sub);padding:20px;text-align:center">記録なし</p>' :
+    '<table style="font-size:12px;width:100%"><thead><tr style="background:#f5f0ea">'+
+      '<th style="padding:10px 8px;text-align:left">氏名</th>'+
+      '<th style="padding:10px 4px;text-align:center;width:60px">日数</th>'+
+      '<th style="padding:10px 4px;text-align:center;width:50px">時間</th>'+
+      '<th style="padding:10px 8px;text-align:right;width:70px">工賃</th>'+
+      '<th style="padding:10px 8px;text-align:right;width:70px">手当</th>'+
+      (isProrating ? '<th style="padding:10px 8px;text-align:right;width:75px;color:#c62828">按分調整</th><th style="padding:10px 8px;text-align:right;width:85px;background:#eef7ee;color:#1b5e20">按分後工賃</th>' : '')+
+      '<th style="padding:10px 8px;text-align:right;width:65px">弁当代</th>'+
+      '<th style="padding:10px 8px;text-align:right;width:75px">自己負担</th>'+
+      '<th style="padding:10px 8px;text-align:right;width:80px">交通費(現金)</th>'+
+      '<th style="padding:10px 8px;text-align:right;width:85px">合計</th>'+
+    '</tr></thead><tbody>'+
     data.map(function(d,idx){
       var rowBg=idx%2===0?'#fff':'#fafafa';
       var rid='wr-'+idx;
@@ -7772,13 +7997,23 @@ var totalCopay=data.reduce(function(s,d){return s+d.copayDed;},0);
       row+='<td style="padding:10px 4px;text-align:center;border-bottom:1px solid #eee">'+d.tH.toFixed(1)+'h</td>';
       row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee">¥'+Math.round(d.tW).toLocaleString()+'</td>';
       row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee">'+(d.bonus>0?'<span style="color:var(--grn);font-weight:700">¥'+d.bonus.toLocaleString()+'</span>':'<span style="color:#ccc">−</span>')+'</td>';
+      if(isProrating){
+        row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee;color:'+(d.prorateDiff<0?'#c62828':'#666')+'">'+(d.prorateDiff<0?'-¥'+Math.abs(d.prorateDiff).toLocaleString():'−')+'</td>';
+        row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee;font-weight:700;color:#1b5e20;background:#f4fbf4">¥'+d.allocatedGross.toLocaleString()+'</td>';
+      }
       row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee">'+(d.bd>0?'<span style="color:#c62828">-¥'+d.bd.toLocaleString()+'</span>':'<span style="color:#ccc">−</span>')+'</td>';
       row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee">'+(d.copayDed>0?'<span style="color:#b71c1c">-¥'+d.copayDed.toLocaleString()+'</span>':'<span style="color:#ccc">−</span>')+'</td>';
       row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee">'+(d.tTrans>0?'<span style="color:#2e7d32;font-weight:700">¥'+d.tTrans.toLocaleString()+'</span>':'<span style="color:#ccc">−</span>')+'</td>';
       row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee;font-weight:700;color:var(--pri);font-size:15px">¥'+Math.round(d.total).toLocaleString()+'</td></tr>';
 
       // 展開行（詳細）
-      var detail='<tr id="'+rid+'" style="display:none;background:#f9f7f4"><td colspan="9" style="padding:16px 20px;border-bottom:2px solid #e0d6cc">';
+      var detail='<tr id="'+rid+'" style="display:none;background:#f9f7f4"><td colspan="'+colSpan+'" style="padding:16px 20px;border-bottom:2px solid #e0d6cc">';
+      if(isProrating){
+        var uPct = (Math.round(prorateRatio * 1000) / 10);
+        detail+='<div style="background:#fff5f5;border:1px solid #ffcdd2;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:11.5px;color:#b71c1c;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">'+
+          '<span>⚖️ <strong>按分配分適用中</strong>（按分率 '+uPct+'%）：積算工賃 ¥'+d.grossWage.toLocaleString()+' → 按分後 <strong>¥'+d.allocatedGross.toLocaleString()+'</strong>（調整額 '+(d.prorateDiff<0?'-¥'+Math.abs(d.prorateDiff).toLocaleString():'±¥0')+'）</span>'+
+        '</div>';
+      }
       detail+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">';
 
       // 左：出席情報
@@ -7844,13 +8079,14 @@ var totalCopay=data.reduce(function(s,d){return s+d.copayDed;},0);
     '<td style="padding:12px 8px">合計</td>'+
     '<td style="padding:12px 4px;text-align:center">'+data.reduce(function(s,d){return s+d.d;},0)+'日</td>'+
     '<td style="padding:12px 4px;text-align:center">'+th.toFixed(1)+'h</td>'+
-    '<td style="padding:12px 8px;text-align:right;font-size:13px">¥'+Math.round(data.reduce(function(s,d){return s+d.tW;},0)).toLocaleString()+'</td>'+
+    '<td style="padding:12px 8px;text-align:right;font-size:13px">¥'+totalWage.toLocaleString()+'</td>'+
     '<td style="padding:12px 8px;text-align:right;color:var(--grn);font-size:13px">¥'+totalBonus.toLocaleString()+'</td>'+
+    (isProrating ? '<td style="padding:12px 8px;text-align:right;color:#c62828;font-size:13px">-¥'+Math.abs(totalProrateDiff).toLocaleString()+'</td><td style="padding:12px 8px;text-align:right;color:#1b5e20;background:#eef7ee;font-size:13px">¥'+st.totalAllocated.toLocaleString()+'</td>' : '')+
     '<td style="padding:12px 8px;text-align:right;color:#c62828">'+(totalBento>0?'-¥'+totalBento.toLocaleString():'¥0')+'</td>'+
     '<td style="padding:12px 8px;text-align:right;color:#b71c1c">'+(totalCopay>0?'-¥'+totalCopay.toLocaleString():'¥0')+'</td>'+
     '<td style="padding:12px 8px;text-align:right;color:#2e7d32">¥'+totalTrans.toLocaleString()+'</td>'+
     '<td style="padding:12px 8px;text-align:right;color:var(--pri);font-size:16px">¥'+Math.round(g).toLocaleString()+'</td></tr></tfoot></table>';
-}catch(e){document.getElementById('w-tbl').innerHTML='失敗';}
+
   // 展開状態を復元
   if(window._expandedWageRows){
     Object.keys(window._expandedWageRows).forEach(function(id){
