@@ -7580,8 +7580,7 @@ async function renderWages(c){
               '<span>売上超過時に按分配分（原資内調整）</span>'+
             '</label>'+
             (!isConfirmed
-              ? '<button type="button" class="bg" onclick="saveWageProrateConfig()" style="font-size:11px;padding:5px 10px" title="この月の原資とON/OFFを一時保存します">💾 この月を保存</button>'+
-                '<button type="button" class="bg" onclick="saveDefaultWageProrateConfig()" style="font-size:11px;padding:5px 10px;color:#1565c0;border-color:#90caf9" title="この金額を基本（デフォルト）の工賃原資として保存し、今後の月にも自動適用します">📌 基本原資として保存</button>'+
+              ? '<button type="button" class="bg" onclick="saveDefaultWageProrateConfig()" style="font-size:11px;padding:5px 10px;color:#1565c0;border-color:#90caf9" title="この金額を基本（デフォルト）の工賃原資として保存し、今後の月にも自動適用します">📌 基本原資として保存</button>'+
                 '<button type="button" class="bp" onclick="confirmMonthlyWages()" style="font-size:12px;padding:6px 14px;background:#2e7d32;border-color:#2e7d32;font-weight:700" title="この月の按分後工賃を確定データとして保存し、月次明細・個人別明細・領収書・年度工賃・平均工賃月額へ反映します">✅ この月の工賃を確定</button>'
               : '')+
           '</div>'+
