@@ -597,28 +597,25 @@ function getEffectiveStaffPerm(sess){
   var map = getStaffPermMap();
   if(s.id && map[s.id]){
     var explicit = String(map[s.id]);
-    if(explicit === 'admin' || explicit === 'sabikan' || explicit === 'general') return explicit;
+    if(explicit === 'admin') return 'admin';
+    if(explicit === 'general' || explicit === 'sabikan') return 'general';
   }
   if(n.indexOf('友田') >= 0 || r === '管理者' || r === 'サービス管理責任者' || s.isAdmin === true) return 'admin';
-  if(r === 'サビ管') return 'sabikan';
   return 'general';
 }
 function renderStaffPermBadge(s){
   var p = getEffectiveStaffPerm(s);
-  var map = getStaffPermMap();
-  var isManual = !!(s && s.id && map[s.id]);
-  var suffix = isManual ? '' : '<span style="opacity:0.7;font-weight:400;margin-left:2px">(自動)</span>';
-  if(p === 'admin') return '<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;background:#fdecea;color:#b71c1c;border:1px solid #f5c6cb">🔑 管理者'+suffix+'</span>';
-  if(p === 'sabikan') return '<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;background:#e3f2fd;color:#0d47a1;border:1px solid #bbdefb">📋 サビ管'+suffix+'</span>';
-  return '<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;background:#f3f4f6;color:#555;border:1px solid #e0e0e0">👤 一般'+suffix+'</span>';
+  if(p === 'admin') return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:#fdecea;color:#b71c1c;border:1px solid #f5c6cb">🔑 管理者</span>';
+  return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;background:#f3f4f6;color:#555;border:1px solid #e0e0e0">👤 一般職員</span>';
 }
 function isAdminUser(sess){
   return getEffectiveStaffPerm(sess) === 'admin';
 }
 
 function isSabikanUser(sess){
-  var p = getEffectiveStaffPerm(sess);
-  return p === 'admin' || p === 'sabikan';
+  var s = sess || getSession() || {};
+  var r = String(s.role || '');
+  return getEffectiveStaffPerm(s) === 'admin' || r === 'サービス管理責任者' || r === 'サビ管';
 }
 
 var _selectedStaffForLogin = null;
@@ -14546,12 +14543,10 @@ function openSM(s){
   var empls=['正社員','パート・アルバイト','非常勤','業務委託','その他'];
   var roleOpts=roles.map(function(r){return'<option value="'+esc(r)+'"'+(s.role===r?' selected':'')+'>'+esc(r)+'</option>';}).join('');
   var empOpts=empls.map(function(e){return'<option'+(s.employment===e?' selected':'')+'>'+e+'</option>';}).join('');
-  var curPermVal=(s.id && getStaffPermMap()[s.id])?String(getStaffPermMap()[s.id]):'';
+  var curPermVal=getEffectiveStaffPerm(s);
   var permOpts=
-    '<option value=""'+(curPermVal===''?' selected':'')+'>自動（役職から判定）</option>'+
-    '<option value="admin"'+(curPermVal==='admin'?' selected':'')+'>🔑 管理者（全機能・設定・スタッフ管理）</option>'+
-    '<option value="sabikan"'+(curPermVal==='sabikan'?' selected':'')+'>📋 サビ管権限（個別支援計画AI作成可）</option>'+
-    '<option value="general"'+(curPermVal==='general'?' selected':'')+'>👤 一般スタッフ（日常支援業務のみ）</option>';
+    '<option value="admin"'+(curPermVal==='admin'?' selected':'')+'>🔑 管理者</option>'+
+    '<option value="general"'+(curPermVal!=='admin'?' selected':'')+'>👤 一般職員</option>';
   var quals=[];try{quals=JSON.parse(s.qualifications||'[]');}catch(e){}
   function qRow(i,q){q=q||{name:'',acquired:'',expires:''};
     return'<tr id="sq-row-'+i+'">'+
@@ -14660,15 +14655,9 @@ async function saveS(id){
     }
     if(savedId){
       var pMap=getStaffPermMap();
-      var hadPerm=Object.prototype.hasOwnProperty.call(pMap,savedId);
-      if(permVal==='admin'||permVal==='sabikan'||permVal==='general'){
-        if(pMap[savedId]!==permVal){
-          pMap[savedId]=permVal;
-          await gas('updateSetting','staffPermissions',JSON.stringify(pMap));
-          S.settings=await gas('getSettings');
-        }
-      }else if(hadPerm){
-        delete pMap[savedId];
+      var nextPerm=(permVal==='admin')?'admin':'general';
+      if(pMap[savedId]!==nextPerm){
+        pMap[savedId]=nextPerm;
         await gas('updateSetting','staffPermissions',JSON.stringify(pMap));
         S.settings=await gas('getSettings');
       }
