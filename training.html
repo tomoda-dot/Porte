@@ -2183,7 +2183,8 @@
         var savedCourses = await getStorageData('porte_training_courses', null);
         if (savedCourses && Array.isArray(savedCourses) && savedCourses.length > 0) {
           TRAINING_COURSES = savedCourses;
-          // 既存のクイズが空のコースに初期クイズがあれば補完 ＋ 令和9年度改定の名称変更互換
+          // 既存のクイズが空のコースに初期クイズがあれば補完 ＋ 令和9年度改定の名称変更互換 ＋ 表題とスライド内「第○回」の同期
+          var seqContentSynced = false;
           TRAINING_COURSES.forEach(function (tc) {
             if (tc.category === '身体拘束適正化') tc.category = '身体拘束廃止・防止';
             var defMatch = DEFAULT_COURSES.find(function (dc) { return dc.id === tc.id; });
@@ -2194,7 +2195,22 @@
             if ((!tc.checklist || tc.checklist.length === 0) && defMatch && defMatch.checklist) {
               tc.checklist = defMatch.checklist.slice();
             }
+            if (syncCourseSeqInContent(tc)) {
+              seqContentSynced = true;
+            }
+            // 旧フォールバックの汎用（虐待・スピーチロック）スライドが別カテゴリに残っていたらカテゴリ別内容へ自動補正
+            var tcCat = String(tc.category || '');
+            var isRightsCat = tcCat.indexOf('虐待') >= 0 || tcCat.indexOf('拘束') >= 0 || tcCat.indexOf('人権') >= 0 || tcCat.indexOf('接遇') >= 0;
+            if (!isRightsCat && Array.isArray(tc.caseSlides) && tc.caseSlides.some(function (s) {
+              return s && typeof s.body === 'string' && s.body.indexOf('「いま忙しいからちょっと待ってて！」「勝手に触らないで！」と強い口調で制止する。') >= 0;
+            })) {
+              tc.caseSlides = buildFallbackCaseSlides(tc.category, tc.title, tc.caseSlides.length >= 5);
+              seqContentSynced = true;
+            }
           });
+          if (seqContentSynced) {
+            saveStorageData('porte_training_courses', TRAINING_COURSES).catch(function () { });
+          }
         }
 
         // 月替わり自動切替がONなら当年度当月の研修をすべてisCurrentに設定（他の要受講も維持）
@@ -3498,6 +3514,35 @@
       return m ? m[1].trim() : s;
     }
 
+    function syncCourseSeqInContent(c) {
+      if (!c || !c.title) return false;
+      var titleStr = String(c.title);
+      var m = titleStr.match(/^(第[0-9０-９]+回)\s*(.+)$/);
+      if (!m) return false;
+      var base = stripSeqPrefix(titleStr);
+      if (!base) return false;
+      var escapedBase = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var seqBaseRe = new RegExp('第[0-9０-９]+回\\s*' + escapedBase, 'g');
+      var changed = false;
+      if (Array.isArray(c.caseSlides)) {
+        c.caseSlides.forEach(function (s) {
+          if (s && typeof s.heading === 'string') {
+            var nextH = s.heading.replace(seqBaseRe, titleStr);
+            if (nextH !== s.heading) { s.heading = nextH; changed = true; }
+          }
+          if (s && typeof s.body === 'string') {
+            var nextB = s.body.replace(seqBaseRe, titleStr);
+            if (nextB !== s.body) { s.body = nextB; changed = true; }
+          }
+        });
+      }
+      if (typeof c.desc === 'string') {
+        var nextD = c.desc.replace(seqBaseRe, titleStr);
+        if (nextD !== c.desc) { c.desc = nextD; changed = true; }
+      }
+      return changed;
+    }
+
     function resequenceFyCategoryTitles(fy, category) {
       if (!category) return;
       var targetFy = Number(fy || _calFY);
@@ -3513,20 +3558,33 @@
       matches.forEach(function (c, idx) {
         var base = stripSeqPrefix(c.title);
         c.title = '第' + (idx + 1) + '回 ' + base;
+        syncCourseSeqInContent(c);
       });
     }
 
-    function getNextCategorySeq(fy, category, editingId) {
+    function getNextCategorySeq(fy, category, editingId, targetMonth) {
       var targetFy = Number(fy || _calFY);
       var matches = TRAINING_COURSES.filter(function (c) {
         return getCourseFiscalYear(c) === targetFy && c.category === category;
       });
+      matches.sort(function (a, b) {
+        var ia = FISCAL_MONTHS.indexOf(a.month);
+        var ib = FISCAL_MONTHS.indexOf(b.month);
+        if (ia !== ib) return ia - ib;
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      });
       if (editingId) {
-        matches.sort(function (a, b) {
-          return FISCAL_MONTHS.indexOf(a.month) - FISCAL_MONTHS.indexOf(b.month);
-        });
         var pos = matches.findIndex(function (c) { return c.id === editingId; });
         if (pos >= 0) return pos + 1;
+      }
+      var mLabel = targetMonth || _activeAssignMonth;
+      var targetIdx = FISCAL_MONTHS.indexOf(mLabel);
+      if (targetIdx >= 0) {
+        var beforeOrSame = matches.filter(function (c) {
+          var ci = FISCAL_MONTHS.indexOf(c.month);
+          return ci >= 0 && ci <= targetIdx;
+        }).length;
+        return beforeOrSame + 1;
       }
       return matches.length + 1;
     }
@@ -6050,6 +6108,102 @@
       renderAiPreview();
     }
 
+    function buildFallbackCaseSlides(cat, finalTitle, isSlideOnly) {
+      var cleanTitle = stripSeqPrefix(finalTitle || (cat + '研修'));
+      var c = String(cat || '');
+      var tpl;
+
+      if (c.indexOf('感染') >= 0) {
+        tpl = {
+          purpose: getFacilityFullName() + 'では、珈琲製造や軽作業を安全に継続するため、すべての人の体液・排泄物には感染リスクがあるという「標準予防策（スタンダード・プレコーション）」を徹底します。インフルエンザ・新型コロナ・ノロウイルス対策では、日常の手指衛生と個人防護具（PPE）の正しい着脱が感染拡大を防ぐ最大の鍵となります。',
+          principle: '感染対策は「持ち込まない・持ち出さない・広げない」の3原則が基本です。使い捨て手袋・エプロン・マスクは着用時よりも「外すとき」に汚染面へ触れて二次感染を起こすリスクが最も高いため、汚染面を内側に丸めて廃棄し、外した直後に必ず手指衛生を行います。',
+          case1: '【場面】体調不良・嘔吐があった利用者様を介助し、使い捨て手袋とエプロンを外す場面\n❌NG対応：手袋の外側（汚染面）を素手でつまんで外し、手洗いを後回しにしてドアノブや作業台に触れてしまう。\n⭕OK対応：手袋の袖口をつまんで裏返しながら外し、もう片方も内側へ丸め込んで密閉廃棄する。外した直後に必ず流水と石けんで30秒以上の手洗い（または手指消毒）を行う。',
+          case2: '【場面】通所中に利用者様が発熱や強い咳・吐き気などの症状を訴えた場面\n❌NG対応：作業が一段落するまで同じ作業室に留めてしまい、換気や共用部消毒も後回しにする。\n⭕OK対応：速やかに別室（隔離スペース）へ誘導して換気・マスク着用を行い、管理者へ報告のうえご家族連絡と共用部（机・ドアノブ・トイレ）の消毒を実施する。',
+          actions: '① 入室時・作業前後・食事前・PPE着脱後に、石けん手洗い（30秒以上）またはアルコール手指消毒を徹底する。\n② 手袋・エプロン・マスクは「汚染面を内側に巻き込んで外す」手順を毎回守り、外した直後に手指衛生を行う。\n③ 発熱・咳・嘔吐など体調変化に気づいたら独断で様子見せず、速やかに管理者へ報告しゾーニングと換気・消毒を行う。'
+        };
+      } else if (c.indexOf('BCP') >= 0 || c.indexOf('業務継続') >= 0) {
+        tpl = {
+          purpose: getFacilityFullName() + 'では、大地震・水害・感染症まん延などの非常時でも利用者様の安全と支援を途切れさせないため、業務継続計画（BCP）に基づく初動対応と優先業務の判断基準を全スタッフで共有します。',
+          principle: '非常時は平常時と同じ業務をすべて続けることはできません。「人命安全確保 → 安否確認 → 優先業務の絞り込み → 関係機関・家族連絡」の優先順位と、連絡網・備蓄品の場所を平時から把握しておくことが基本原則です。',
+          case1: '【場面】作業中に震度5強以上の地震が発生し、停電・通信混雑が起きた場面\n❌NG対応：慌てて外へ飛び出したり、各自がバラバラに判断して利用者様の点呼や火気（焙煎機）確認を忘れる。\n⭕OK対応：「低く・頭を守り・動かない」で安全確保後、焙煎機等の電源・火気を確認。全員の点呼と安否確認を行い、BCPの連絡フローに沿って管理者・ご家族へ連絡する。',
+          case2: '【場面】感染症まん延や台風接近により、複数スタッフが出勤困難となった場面\n❌NG対応：現場スタッフだけで無理に通常通り営業・送迎を続け、安全管理が手薄になる。\n⭕OK対応：BCPの休業・縮小基準に基づき早めに管理者と協議し、優先業務の絞り込みと利用者様・ご家族・相談支援専門員への一斉連絡を迅速に行う。',
+          actions: '① 非常用備蓄品・緊急連絡網（紙媒体）・避難場所の最新情報を月1回確認する。\n② 災害・感染症発生時は独断で動かず、BCPの初動タイムライン（安全確保・点呼・報告）に沿って行動する。\n③ 訓練で気づいた課題や連絡網の変更点は終礼・委員会で共有し、BCPを継続的に見直す。'
+        };
+      } else if (c.indexOf('防災') >= 0) {
+        tpl = {
+          purpose: getFacilityFullName() + 'では、珈琲焙煎機など火気・電気設備を扱う現場特性を踏まえ、火災・地震発生時の初期消火・119番通報・障害特性に配慮した安全な避難誘導を確実に実行できる体制を整えます。',
+          principle: '防災対応では「出火させない日常点検」と「迷わず動ける役割分担（通報・初期消火・避難誘導・点呼）」が基本です。天井に火が回る前が初期消火の限界であり、危険を感じたら迷わず避難を最優先します。',
+          case1: '【場面】焙煎室・厨房周辺から煙と焦げ臭いにおいが発生した場面\n❌NG対応：1人で消火しようと抱え込み、周囲への大声周知や119番通報・利用者様の避難誘導が遅れる。\n⭕OK対応：「火事だ！」と大声で周囲に知らせ、通報担当が119番、誘導担当が利用者様を安全経路へ誘導。初期消火は「ピンを抜く・ノズルを向ける・レバーを握る」の手順で限界を見極めて行う。',
+          case2: '【場面】非常ベルの音に驚いて立ちすくんでしまう利用者様がいる場面\n❌NG対応：「早く逃げて！」と後ろから強く急かし、パニックを悪化させてしまう。\n⭕OK対応：落ち着いた声かけと視覚的な合図で安心感を伝え、スタッフ2名体制またはペア誘導で安全な避難場所まで寄り添って移動する。',
+          actions: '① 非常口・避難通路・消火器周辺に荷物を置かず、毎日の始業・終業時にクリア状態を確認する。\n② 焙煎機・コンセント周りのタコ足配線や粉塵・ホコリを定期点検し、出火原因を予防する。\n③ 利用者様ごとの避難配慮事項（音への過敏・移動支援など）を把握し、訓練後に振り返り記録を残す。'
+        };
+      } else if (c.indexOf('個人情報') >= 0 || c.indexOf('セキュリティ') >= 0) {
+        tpl = {
+          purpose: getFacilityFullName() + 'では、利用者様の氏名・受給者証情報・障害特性・支援記録などの重要情報を預かっており、在職中・退職後を問わず厳格な守秘義務と情報漏洩防止を徹底します。',
+          principle: '個人情報保護の基本は「必要最小限の持ち出し・施錠保管・ダブルチェック」です。私物スマホでの撮影・保存、無断SNS投稿、書類の机上放置（クリアデスク違反）は重大な事故につながります。',
+          case1: '【場面】関係機関やご家族へFAX・メールで支援書類を送信する場面\n❌NG対応：急いでいたため宛先番号・メールアドレスを確認せず1人で送信し、別の方へ誤送信してしまう。\n⭕OK対応：送信前に必ず別スタッフと宛先・添付ファイルを指差しでダブルチェックし、送信後は履歴を確認。書類は使用後すぐ施錠キャビネットへ戻す。',
+          case2: '【場面】送迎中や外部カフェ・病院同行先で、利用者様の話題をスタッフ同士で話す場面\n❌NG対応：周囲に第三者がいる場所で利用者様の実名や病状・家庭の事情を声に出して話してしまう。\n⭕OK対応：外部では個人情報に関わる会話を控え、共有が必要な事項は事業所に戻ってから記録・申し送りで行う。',
+          actions: '① 離席時・終業時は机上に個人情報書類を残さず、必ず施錠保管（クリアデスク）を徹底する。\n② 私物スマホでの利用者撮影・データ持ち出し・SNS投稿を一切行わず、広報写真は事前同意を確認する。\n③ FAX・メール送信時はダブルチェックを徹底し、誤送信や紛失が起きた場合は即座に管理者へ報告する。'
+        };
+      } else if (c.indexOf('ハラスメント') >= 0) {
+        tpl = {
+          purpose: getFacilityFullName() + 'では、スタッフ同士および利用者様・外部関係者との間でハラスメント（パワハラ・セクハラ・カスハラ）を許さない風通しの良い職場環境を守り、質の高い福祉支援につなげます。',
+          principle: '「指導」と「パワハラ」の境界は、業務上の必要性・相手の尊厳への配慮・適正な伝え方にあります。感情的な叱責や人格否定ではなく、具体的な事実と改善手順を落ち着いた態度で伝えることが基本原則です。',
+          case1: '【場面】新人スタッフが計量ミスをしてしまい、先輩スタッフが指導する場面\n❌NG対応：利用者様や他のスタッフの前で「何度言ったら分かるの？向いてないよ」と感情的に叱責する。\n⭕OK対応：別室や落ち着いた場所で「今回はここがずれていたね。次はチェック表を一緒に確認しよう」と事実と具体的な改善方法を穏やかに伝える。',
+          case2: '【場面】外部の方や関係者から理不尽な要求や強い口調のクレームを受けた場面\n❌NG対応：対応したスタッフ1人に任せきりにし、「我慢して謝り続けて」と組織で守らない。\n⭕OK対応：速やかに複数名・管理者対応へ切り替え、事実経過を記録のうえ組織として冷静かつ毅然に対応する。',
+          actions: '① 指導・注意の際は人前での叱責や人格否定を避け、具体的な事実と改善手順を穏やかに伝える。\n② 職場内の違和感やハラスメントの芽に気づいたら放置せず、相談窓口・管理者へ早めに共有する。\n③ カスハラや強いクレームを受けた際は1人で抱え込まず、速やかに管理者へ引き継ぎ組織で対応する。'
+        };
+      } else if (c.indexOf('衛生') >= 0 || c.indexOf('HACCP') >= 0) {
+        tpl = {
+          purpose: getFacilityFullName() + 'では、珈琲焙煎・粉砕・袋詰めなど食品製造を担う事業所として、HACCPに基づく危害要因管理（温度・手洗い・異物混入・交差汚染防止）を徹底し、安全な製品をお客様へ届けます。',
+          principle: '食品衛生の基本は「清潔区域と汚染区域の分離」「衛生チェック表の確実な記録」「異物・体調不良の持ち込み防止」です。少しでも異常があれば出荷せず、必ず管理者に確認する姿勢が信頼を守ります。',
+          case1: '【場面】珈琲豆の計量・袋詰め作業に入る前の身支度と作業台確認の場面\n❌NG対応：エプロンや帽子の毛髪チェック・ローラー掛けを省略し、手洗いも水洗いだけで作業を開始する。\n⭕OK対応：爪・体調確認、粘着ローラー掛け、手洗い手順（30秒以上）と作業台のアルコール消毒を実施し、HACCPチェック表に記録してから作業に入る。',
+          case2: '【場面】作業中に梱包資材の破片や異物が作業台付近に落ちているのを見つけた場面\n❌NG対応：「製品には入っていないはず」と自己判断でそのまま作業を続けてしまう。\n⭕OK対応：直ちに作業を一時停止して周囲と該当ロットを全数点検し、管理者へ報告のうえ原因確認と再発防止策を記録する。',
+          actions: '① 製造作業前の体調確認・身だしなみ（毛髪・爪）・30秒以上の手洗いと消毒を毎回徹底する。\n② 清潔器具と清掃用具の区分管理、および毎日のHACCP温度・衛生記録を漏れなく実施する。\n③ 異物発見や器具破損などの異常時は自己判断で継続せず、直ちに作業を止めて管理者へ報告する。'
+        };
+      } else if (c.indexOf('意思決定') >= 0) {
+        tpl = {
+          purpose: getFacilityFullName() + 'では、障害福祉サービスの「意思決定支援ガイドライン」に基づき、利用者様ご本人の「こうしたい・こう暮らしたい」という思いを中心に据えた支援計画と日々の関わりを実践します。',
+          principle: '意思決定支援の出発点は「すべての人に意思がある」という前提に立つことです。支援者が先回りして決めるのではなく、分かりやすい情報提供・選択肢の提示・十分な時間と安心できる環境を整えて本人の決定を支えます。',
+          case1: '【場面】個別支援計画の見直しや作業内容の変更を検討する場面\n❌NG対応：「この作業の方が向いているから」と支援者や家族だけで決め、ご本人には事後報告だけで済ませる。\n⭕OK対応：写真や実物を用いて複数の選択肢を分かりやすく提示し、ご本人の表情・反応や希望を丁寧に確認しながら一緒に決定する。',
+          case2: '【場面】言葉での表現が難しく、質問に対して「はい」と答えることが多い利用者様との面談場面\n❌NG対応：支援者が誘導する形で質問し、「本人が同意した」と形式的に記録する。\n⭕OK対応：日々の作業中の様子や好きな活動・表情の変化も手がかりに、複数回に分けて安心できる環境で本人の意向を確認する。',
+          actions: '① 作業選択や支援計画の場面では、分かりやすい言葉や視覚情報を用いて選択肢を提示し本人の意向を確認する。\n② 「本人のため」という支援者側の思い込みで先回りせず、本人が選び試せる機会と時間を確保する。\n③ 確認した本人の希望や反応・配慮した工夫を支援記録に残し、個別支援計画や担当者会議へ反映する。'
+        };
+      } else if (c.indexOf('事故') >= 0 || c.indexOf('ヒヤリ') >= 0) {
+        tpl = {
+          purpose: getFacilityFullName() + 'では、作業中・送迎中・移動中の事故を未然に防ぐため、小さな「ヒヤリハット」を責めずに共有し、原因分析と環境改善につなげる安全管理体制を徹底します。',
+          principle: '1件の重大事故の背後には29件の軽微な事故と300件のヒヤリハットがある（ハインリッヒの法則）と言われます。個人の注意力だけに頼らず、動線整理・チェック手順・環境調整で「起きにくい仕組み」を作ることが基本です。',
+          case1: '【場面】作業室の通路に段ボールが置かれ、利用者様が足を引っかけそうになった場面\n❌NG対応：「転ばなかったから大丈夫」とそのまま放置し、他のスタッフにも共有しない。\n⭕OK対応：直ちに段ボールを所定場所へ移動して通路を確保し、ヒヤリハット報告書に記録。終礼で全員に共有し、荷物の仮置きルールを見直す。',
+          case2: '【場面】送迎車の乗降時に利用者様の足元が不安定になり、ヒヤリとした場面\n❌NG対応：「気をつけてください」と口頭で注意するだけで、乗降位置や介助手順を変えない。\n⭕OK対応：平坦で安全な停車位置を選び、ステップ確認と声かけ・見守り手順をスタッフ間で統一して再発を防ぐ。',
+          actions: '① ヒヤリハットに気づいたら「大事に至らなかったから」と流さず、当日中に記録・共有する。\n② 原因を「個人の不注意」で終わらせず、動線・配置・手順書などの環境面から再発防止策を考える。\n③ 焙煎機・刃物・送迎車など危険箇所の始業前点検を徹底し、異常があれば使用を止めて報告する。'
+        };
+      } else {
+        // 障害者虐待防止・身体拘束廃止・防止・人権擁護・その他
+        tpl = {
+          purpose: getFacilityFullName() + 'では、利用者様が安心して珈琲製造や軽作業に取り組める環境づくりが最優先です。忙しい場面や慣れた業務の中こそ、基本原則に立ち返り、尊厳と安全を守る支援を徹底します。',
+          principle: '支援の中で「ちょっとくらい大丈夫」「急いでいるから」という慣れが生じると、利用者様の不安や不適切ケア・権利侵害につながりやすくなります。個人の感覚だけで判断せず、事業所の指針とチームでの情報共有を判断の軸にすることが基本原則です。',
+          case1: '【場面】作業中に利用者様が不安そうに手を止め、スタッフに声をかけた場面\n❌NG対応：「いま忙しいからちょっと待ってて！」「勝手に触らないで！」と強い口調で制止する。\n⭕OK対応：「声をかけてくださりありがとうございます。あと2分でこの計量が終わるので、終わったらすぐ一緒に確認しましょうね」と具体的な見通しを穏やかに伝える。',
+          case2: '【場面】いつもより作業ペースが遅かったり、表情が硬かったりする利用者様がいる場面\n❌NG対応：「今日はやる気がないのですか？」と本人の姿勢だけを責める。\n⭕OK対応：「少しお疲れの様子に見えますが、休憩をはさみましょうか？」と優しく声をかけ、作業量や環境を調整する。',
+          actions: '① 否定語や命令形ではなく、「〜しましょう」と肯定形・具体的な時間で伝える。\n② 利用者様の行動の背景（体調・疲労・環境の刺激）に目を向け、環境調整を行う。\n③ 些細なヒヤリハットや支援の迷いを1人で抱え込まず、終礼でチーム全員に共有する。'
+        };
+      }
+
+      if (isSlideOnly) {
+        return [
+          { heading: '1. この研修の目的と法令・現場上の位置づけ', body: tpl.purpose },
+          { heading: '2. 押さえておくべき基本原則と判断基準', body: tpl.principle },
+          { heading: '3. 現場ケーススタディ①（日常業務・実践場面）', body: tpl.case1 },
+          { heading: '4. 現場ケーススタディ②（変化・トラブルへの対応）', body: tpl.case2 },
+          { heading: '5. 明日から' + _facilityName + 'で実践する行動チェックリスト', body: tpl.actions }
+        ];
+      }
+      return [
+        { heading: 'なぜ「' + cleanTitle + '」が重要なのか', body: tpl.purpose },
+        { heading: '現場ケーススタディ（❌NG対応 ⇔ ⭕OK対応の比較）', body: tpl.case1 },
+        { heading: '明日から' + _facilityName + 'で実践する3つのアクション', body: tpl.actions }
+      ];
+    }
+
     // ─── 本物のAIによる研修スライド読本・要点・4択テスト自動生成 ─────────────
     async function generateCourseWithAI() {
       var month = (el('cr-month') && el('cr-month').value) ? el('cr-month').value : _activeAssignMonth;
@@ -6178,41 +6332,7 @@
         if (!title && el('cr-title')) el('cr-title').value = finalTitle;
         if (!desc && el('cr-desc')) el('cr-desc').value = cat + 'に関する法令基準と現場での実践ケース（NG例・OK例）を学び、安全で質の高い支援を徹底します。';
 
-        var defaultSlides = isSlideOnly ? [
-          {
-            heading: '1. この研修の目的と法令・現場上の位置づけ',
-            body: getFacilityFullName() + 'では、利用者様が安心して珈琲製造や軽作業に取り組める環境づくりが最優先です。' + cat + 'は実地指導でも重視される重要テーマであり、「なぜこのルールがあるのか」という背景から理解することで、忙しい現場でも迷わず適切な支援ができるようになります。'
-          },
-          {
-            heading: '2. 押さえておくべき基本原則と判断基準',
-            body: '支援の中で「ちょっとくらい大丈夫」「急いでいるから」という慣れが生じると、利用者様の不安や事故・権利侵害につながりやすくなります。個人の感覚だけで判断せず、事業所のマニュアル・手順書とチームでの情報共有を判断の軸にすることが基本原則です。'
-          },
-          {
-            heading: '3. 現場ケーススタディ①（作業・支援中の場面）',
-            body: '【場面】作業中に利用者様が不安そうに手を止め、スタッフに声をかけた場面\n【なぜ起きやすいか】スタッフ側が納期や作業効率を優先しすぎると、声かけが強くなりがちです。\n❌NG対応：「いま忙しいからちょっと待ってて！」「勝手に触らないで！」と強い口調で制止する。\n⭕OK対応：「声をかけてくださりありがとうございます。あと2分でこの計量が終わるので、終わったらすぐ一緒に確認しましょうね」と具体的な見通しを穏やかに伝える。'
-          },
-          {
-            heading: '4. 現場ケーススタディ②（体調・環境の変化への気づき）',
-            body: '【場面】いつもより作業ペースが遅かったり、表情が硬かったりする利用者様がいる場面\n【背景にある理由】睡眠不足や体調変化、周囲の音・温度などの環境刺激が影響していることがあります。\n❌NG対応：「今日はやる気がないのですか？」と本人の姿勢だけを責める。\n⭕OK対応：「少しお疲れの様子に見えますが、休憩をはさみましょうか？」と優しく声をかけ、作業量や環境を調整する。'
-          },
-          {
-            heading: '5. 明日から' + _facilityName + 'で実践する行動チェックリスト',
-            body: '① 否定語や命令形ではなく、「〜しましょう」と肯定形・具体的な時間で伝える。\n② 迷った場面や小さな変化も1人で抱え込まず、当日中にサービス管理責任者・管理者へ共有する。\n③ 支援記録には「できたこと・本人の反応・工夫した点」を具体的に残し、次の支援につなげる。'
-          }
-        ] : [
-          {
-            heading: 'なぜ「' + finalTitle + '」が重要なのか',
-            body: getFacilityFullName() + 'では、利用者様が安心して珈琲製造や軽作業に取り組める環境づくりが最優先です。忙しい場面や慣れた業務の中こそ、基本原則に立ち返り、尊厳と安全を守る支援を徹底します。'
-          },
-          {
-            heading: '現場ケーススタディ（❌NG対応 ⇔ ⭕OK対応の比較）',
-            body: '【場面】作業中に利用者様が不安そうに手を止め、スタッフに声をかけた場面\n❌NG対応：「いま忙しいからちょっと待ってて！」「勝手に触らないで！」と強い口調で制止する。\n⭕OK対応：「声をかけてくださりありがとうございます。あと2分でこの計量が終わるので、終わったらすぐ一緒に確認しましょうね」と具体的な見通しを穏やかに伝える。'
-          },
-          {
-            heading: '明日から' + _facilityName + 'で実践する3つのアクション',
-            body: '① 否定語や命令形ではなく、「〜しましょう」と肯定形・具体的な時間で伝える。\n② 利用者様の行動の背景（体調・疲労・環境の刺激）に目を向け、環境調整を行う。\n③ 些細なヒヤリハットや支援の迷いを1人で抱え込まず、終礼でチーム全員に共有する。'
-          }
-        ];
+        var defaultSlides = buildFallbackCaseSlides(cat, finalTitle, isSlideOnly);
 
         var foundKey = Object.keys(COURSE_PRESETS).find(function (k) {
           return COURSE_PRESETS[k].category === cat || (title && title.indexOf(COURSE_PRESETS[k].category) >= 0);
