@@ -1403,9 +1403,9 @@ async function renderDashboard(c){
       allChanges.map(function(c){
         var dateCls=(c.date===d)?'color:var(--red);font-weight:700':'';
         if(c.type==='temp'){
-          return'<tr style="background:#fffbf0"><td style="font-size:12px;'+dateCls+'">'+fmtDate(c.date)+'('+weekday(c.date)+')</td><td style="font-weight:600">'+esc(c.userName)+'</td><td style="color:var(--acc);font-weight:700">【★臨時利用】</td><td style="font-size:12px">'+esc(c.notes)+'</td></tr>';
+          return'<tr style="background:#fffbf0"><td style="font-size:12px;'+dateCls+'">'+fmtDate(c.date)+'('+weekday(c.date)+')</td><td style="font-weight:600">'+esc(c.userName)+'</td><td style="color:var(--acc);font-weight:700">【★臨時利用】</td><td style="font-size:12px">'+esc(cleanNotesText(c.notes))+'</td></tr>';
         }else{
-          return'<tr><td style="font-size:12px;'+dateCls+'">'+fmtDate(c.date)+'('+weekday(c.date)+')</td><td style="font-weight:600">'+esc(c.userName)+'</td><td style="color:var(--red)">'+c.desc+'</td><td style="font-size:12px">'+esc(c.notes)+'</td></tr>';
+          return'<tr><td style="font-size:12px;'+dateCls+'">'+fmtDate(c.date)+'('+weekday(c.date)+')</td><td style="font-weight:600">'+esc(c.userName)+'</td><td style="color:var(--red)">'+c.desc+'</td><td style="font-size:12px">'+esc(cleanNotesText(c.notes))+'</td></tr>';
         }
       }).join('')+'</tbody></table></div></div></div>':'')+
     // 新規利用者
