@@ -2221,15 +2221,26 @@
           }
         }
 
-        // 月替わり自動切替がONなら当年度当月の研修をすべてisCurrentに設定（他の要受講も維持）
+        // 月替わり自動切替がONなら、当年度当月の研修をisCurrent=trueにし、過去月のisCurrentを自動OFF
         if (_autoMonthSync) {
           var mLabel = currentMonthLabel();
           var curFyNow = getCurrentFiscalYear();
+          var curMonthIdx = FISCAL_MONTHS.indexOf(mLabel);
+          var autoMonthChanged = false;
           TRAINING_COURSES.forEach(function (c) {
-            if (getCourseFiscalYear(c) === curFyNow && c.month === mLabel) {
-              c.isCurrent = true;
+            var cFy = getCourseFiscalYear(c);
+            var cMonthIdx = FISCAL_MONTHS.indexOf(c.month);
+            var isPastMonth = (cFy < curFyNow) || (cFy === curFyNow && cMonthIdx >= 0 && curMonthIdx >= 0 && cMonthIdx < curMonthIdx);
+            if (cFy === curFyNow && c.month === mLabel) {
+              if (!c.isCurrent) { c.isCurrent = true; autoMonthChanged = true; }
+            } else if (isPastMonth && c.isCurrent) {
+              c.isCurrent = false;
+              autoMonthChanged = true;
             }
           });
+          if (autoMonthChanged) {
+            saveStorageData('porte_training_courses', TRAINING_COURSES).catch(function () { });
+          }
         }
 
         // 受講レコードの取得
@@ -2654,10 +2665,17 @@
       if (_autoMonthSync) {
         var mLabel = currentMonthLabel();
         var curFyNow = getCurrentFiscalYear();
+        var curMonthIdx = FISCAL_MONTHS.indexOf(mLabel);
         var changed = false;
         TRAINING_COURSES.forEach(function (c) {
-          if (getCourseFiscalYear(c) === curFyNow && c.month === mLabel && !c.isCurrent) {
+          var cFy = getCourseFiscalYear(c);
+          var cMonthIdx = FISCAL_MONTHS.indexOf(c.month);
+          var isPastMonth = (cFy < curFyNow) || (cFy === curFyNow && cMonthIdx >= 0 && curMonthIdx >= 0 && cMonthIdx < curMonthIdx);
+          if (cFy === curFyNow && c.month === mLabel && !c.isCurrent) {
             c.isCurrent = true;
+            changed = true;
+          } else if (isPastMonth && c.isCurrent) {
+            c.isCurrent = false;
             changed = true;
           }
         });
@@ -2668,7 +2686,7 @@
           renderAdminMatrix();
           renderPublishedCoursesList();
         }
-        alert('✅ 月替わり自動切替を有効にしました（現在月：' + mLabel + '）。');
+        alert('✅ 月替わり自動切替を有効にしました（現在月：' + mLabel + '／過去月の要受講は自動OFF）。');
       } else {
         alert('月替わり自動切替をオフにしました（手動設定優先）。');
       }
