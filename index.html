@@ -14513,9 +14513,10 @@ function openSM(s){
     if(!s.loginId) s.loginId = generateStaffLoginId();
     if(!s.password) s.password = '0000';
   }
-  var roles=['サービス管理責任者','生活支援員','職業指導員','管理者','その他'];
+  var roles=getStaffRoles();
+  if(s.role && roles.indexOf(s.role)<0) roles.push(s.role);
   var empls=['正社員','パート・アルバイト','非常勤','業務委託','その他'];
-  var roleOpts=roles.map(function(r){return'<option'+(s.role===r?' selected':'')+'>'+r+'</option>';}).join('');
+  var roleOpts=roles.map(function(r){return'<option value="'+esc(r)+'"'+(s.role===r?' selected':'')+'>'+esc(r)+'</option>';}).join('');
   var empOpts=empls.map(function(e){return'<option'+(s.employment===e?' selected':'')+'>'+e+'</option>';}).join('');
   var quals=[];try{quals=JSON.parse(s.qualifications||'[]');}catch(e){}
   function qRow(i,q){q=q||{name:'',acquired:'',expires:''};
@@ -16660,6 +16661,10 @@ function renderSettings(c){
       '<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="bp" onclick="openShiftPatternModal()" style="font-size:12px">＋ 追加</button></div>'+
       '<p style="font-size:11px;color:var(--sub);margin-bottom:8px">シフト作成で使用する勤務パターンを登録します。</p>'+
       '<table><thead><tr><th>パターン名</th><th>始業</th><th>終業</th><th>休憩</th><th>色</th><th>操作</th></tr></thead><tbody id="sp-tb"></tbody></table>',false)+'<div id="sp-modal"></div>' : '')+
+    (admin ? settingsSection('s-staff-roles','👤','スタッフ役職マスタ',
+      '<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="bp" onclick="openStaffRoleModal()" style="font-size:12px">＋ 追加</button></div>'+
+      '<p style="font-size:11px;color:var(--sub);margin-bottom:8px">スタッフ登録・編集画面の「役職」プルダウンに表示する選択肢を追加・編集・並び替えできます。<br><span style="color:#888">※「管理者」「サービス管理責任者」は管理者権限の判定に使用されます。</span></p>'+
+      '<table><thead><tr><th style="width:76px">順序</th><th>役職名</th><th style="width:130px">操作</th></tr></thead><tbody id="sr-tb"></tbody></table>',false)+'<div id="sr-modal"></div>' : '')+
     (admin ? settingsSection('s-gps','📍','GPS打刻エリア制限設定（個人マイページ用）',gpsHtml,false) : '')+
     (admin ? settingsSection('s-ai-key','🤖','AI機能・Gemini APIキー設定',
       '<p style="font-size:11px;color:var(--sub);margin-bottom:12px;line-height:1.5">'+
@@ -16683,7 +16688,99 @@ function renderSettings(c){
   if(document.getElementById('vh-tb')) renderVhTable();
   if(document.getElementById('tpl-list')) renderTplList();
   if(document.getElementById('sp-tb')) renderShiftPatternTable();
+  if(document.getElementById('sr-tb')) renderStaffRoleTable();
   if(document.getElementById('closed-cal')) loadClosedCal(today().slice(0,7));
+}
+
+var DEFAULT_STAFF_ROLES=['サービス管理責任者','生活支援員','職業指導員','管理者','その他'];
+function getStaffRoles(){
+  try{
+    var raw=S.settings&&S.settings.staffRoles;
+    if(raw){
+      var arr=typeof raw==='string'?JSON.parse(raw):raw;
+      if(Array.isArray(arr)&&arr.length>0){
+        return arr.map(function(x){return String(x||'').trim();}).filter(function(x){return x;});
+      }
+    }
+  }catch(e){}
+  return DEFAULT_STAFF_ROLES.slice();
+}
+function renderStaffRoleTable(){
+  var tb=document.getElementById('sr-tb');
+  if(!tb) return;
+  var roles=getStaffRoles();
+  tb.innerHTML=roles.map(function(r,idx){
+    return '<tr>'+
+      '<td style="white-space:nowrap">'+
+        '<button class="bg" onclick="moveStaffRole('+idx+',-1)" style="font-size:11px;padding:2px 6px;margin-right:2px"'+(idx===0?' disabled':'')+'>↑</button>'+
+        '<button class="bg" onclick="moveStaffRole('+idx+',1)" style="font-size:11px;padding:2px 6px"'+(idx===roles.length-1?' disabled':'')+'>↓</button>'+
+      '</td>'+
+      '<td style="font-weight:600">'+esc(r)+'</td>'+
+      '<td>'+
+        '<button class="bg" onclick="openStaffRoleModal('+idx+')" style="font-size:11px;padding:3px 9px;margin-right:4px">編集</button>'+
+        '<button class="br" onclick="delStaffRole('+idx+')" style="font-size:11px;padding:3px 9px">削除</button>'+
+      '</td>'+
+    '</tr>';
+  }).join('');
+}
+function openStaffRoleModal(idx){
+  var roles=getStaffRoles();
+  var isEdit=(typeof idx==='number'&&idx>=0&&idx<roles.length);
+  var curVal=isEdit?roles[idx]:'';
+  document.getElementById('sr-modal').innerHTML=
+    '<div class="overlay" onclick="closeModal(\'sr-modal\')"><div class="modal" style="width:420px" onclick="event.stopPropagation()">'+
+    '<div class="modal-hd"><h3>役職'+(isEdit?'の編集':'を追加')+'</h3><button class="modal-close" onclick="closeModal(\'sr-modal\')">✕</button></div>'+
+    '<div class="field"><label>役職名 *</label><input id="sr-name" value="'+esc(curVal)+'" style="width:100%" placeholder="例: 目標工賃達成指導員"></div>'+
+    '<div class="btns"><button class="bg" onclick="closeModal(\'sr-modal\')">キャンセル</button><button class="bp" onclick="saveStaffRole('+(isEdit?idx:-1)+')">保存</button></div>'+
+    '</div></div>';
+  setTimeout(function(){var inp=document.getElementById('sr-name');if(inp)inp.focus();},50);
+}
+async function saveStaffRole(idx){
+  if(!lockUI()) return;
+  try{
+    var name=(document.getElementById('sr-name').value||'').trim();
+    if(!name){await cAlert('役職名を入力してください');return;}
+    var roles=getStaffRoles();
+    var dupIdx=roles.indexOf(name);
+    if(dupIdx>=0 && dupIdx!==idx){await cAlert('同じ役職名がすでに登録されています');return;}
+    if(idx>=0 && idx<roles.length){
+      roles[idx]=name;
+    }else{
+      roles.push(name);
+    }
+    await gas('updateSetting','staffRoles',JSON.stringify(roles));
+    S.settings=await gas('getSettings');
+    closeModal('sr-modal');
+    renderStaffRoleTable();
+  }catch(e){await cAlert('保存に失敗しました: '+e);}
+  finally{unlockUI();}
+}
+async function moveStaffRole(idx,delta){
+  var roles=getStaffRoles();
+  var target=idx+delta;
+  if(target<0||target>=roles.length) return;
+  if(!lockUI()) return;
+  try{
+    var tmp=roles[idx];roles[idx]=roles[target];roles[target]=tmp;
+    await gas('updateSetting','staffRoles',JSON.stringify(roles));
+    S.settings=await gas('getSettings');
+    renderStaffRoleTable();
+  }catch(e){await cAlert('並び替えに失敗しました: '+e);}
+  finally{unlockUI();}
+}
+async function delStaffRole(idx){
+  var roles=getStaffRoles();
+  if(idx<0||idx>=roles.length) return;
+  if(roles.length<=1){await cAlert('役職は最低1つ以上必要です');return;}
+  if(!await cConfirm('役職「'+roles[idx]+'」を削除しますか？')) return;
+  if(!lockUI()) return;
+  try{
+    roles.splice(idx,1);
+    await gas('updateSetting','staffRoles',JSON.stringify(roles));
+    S.settings=await gas('getSettings');
+    renderStaffRoleTable();
+  }catch(e){await cAlert('削除に失敗しました: '+e);}
+  finally{unlockUI();}
 }
 
 function saveGeminiApiKeyInSettings(){
