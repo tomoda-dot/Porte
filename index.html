@@ -578,20 +578,47 @@ var SESSION_KEY='porte_session';
 function getSession(){try{return JSON.parse(sessionStorage.getItem(SESSION_KEY));}catch(e){return null;}}
 function setSession(staff){sessionStorage.setItem(SESSION_KEY,JSON.stringify(staff));}
 function clearSession(){sessionStorage.removeItem(SESSION_KEY);}
-function isAdminUser(sess){
+function getStaffPermMap(){
+  try{
+    var raw=(typeof S!=='undefined'&&S&&S.settings)?S.settings.staffPermissions:null;
+    if(raw){
+      var obj=typeof raw==='string'?JSON.parse(raw):raw;
+      if(obj&&typeof obj==='object'&&!Array.isArray(obj)) return obj;
+    }
+  }catch(e){}
+  return {};
+}
+function getEffectiveStaffPerm(sess){
   var s = sess || getSession() || {};
   var n = String(s.name || '');
   var r = String(s.role || '');
   var lid = String(s.loginId || '');
-  return n.indexOf('友田') >= 0 || r === '管理者' || r === 'サービス管理責任者' || s.isAdmin === true || lid.toLowerCase() === 'administrator' || n.toLowerCase() === 'administrator';
+  if(lid.toLowerCase() === 'administrator' || n.toLowerCase() === 'administrator') return 'admin';
+  var map = getStaffPermMap();
+  if(s.id && map[s.id]){
+    var explicit = String(map[s.id]);
+    if(explicit === 'admin' || explicit === 'sabikan' || explicit === 'general') return explicit;
+  }
+  if(n.indexOf('友田') >= 0 || r === '管理者' || r === 'サービス管理責任者' || s.isAdmin === true) return 'admin';
+  if(r === 'サビ管') return 'sabikan';
+  return 'general';
+}
+function renderStaffPermBadge(s){
+  var p = getEffectiveStaffPerm(s);
+  var map = getStaffPermMap();
+  var isManual = !!(s && s.id && map[s.id]);
+  var suffix = isManual ? '' : '<span style="opacity:0.7;font-weight:400;margin-left:2px">(自動)</span>';
+  if(p === 'admin') return '<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;background:#fdecea;color:#b71c1c;border:1px solid #f5c6cb">🔑 管理者'+suffix+'</span>';
+  if(p === 'sabikan') return '<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;background:#e3f2fd;color:#0d47a1;border:1px solid #bbdefb">📋 サビ管'+suffix+'</span>';
+  return '<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;background:#f3f4f6;color:#555;border:1px solid #e0e0e0">👤 一般'+suffix+'</span>';
+}
+function isAdminUser(sess){
+  return getEffectiveStaffPerm(sess) === 'admin';
 }
 
 function isSabikanUser(sess){
-  var s = sess || getSession() || {};
-  var n = String(s.name || '');
-  var r = String(s.role || '');
-  var lid = String(s.loginId || '');
-  return r === 'サービス管理責任者' || r === 'サビ管' || n.indexOf('友田') >= 0 || r === '管理者' || s.isAdmin === true || lid.toLowerCase() === 'administrator' || n.toLowerCase() === 'administrator';
+  var p = getEffectiveStaffPerm(sess);
+  return p === 'admin' || p === 'sabikan';
 }
 
 var _selectedStaffForLogin = null;
@@ -13898,7 +13925,7 @@ function renderStaff(c){
 function renderStaffList(){
   var addBtn = isAdminUser() ? '<button class="bp" onclick="openSM()">＋ 新規登録</button>' : '<span style="font-size:12px;color:var(--sub)">※スタッフ個人情報の追加・変更は管理者のみ可能です</span>';
   document.getElementById('staff-content').innerHTML='<div style="text-align:right;margin-bottom:8px">'+addBtn+'</div>'+
-    '<div class="card"><div class="tbl-wrap"><table style="min-width:750px"><thead><tr><th style="white-space:nowrap">氏名</th><th style="white-space:nowrap">役職</th><th style="white-space:nowrap">雇用形態</th><th style="white-space:nowrap">入職日</th><th style="white-space:nowrap">退職日</th><th style="white-space:nowrap">資格・免許</th><th style="white-space:nowrap">担当数</th></tr></thead><tbody id="st-tb"></tbody></table></div></div>';
+    '<div class="card"><div class="tbl-wrap"><table style="min-width:820px"><thead><tr><th style="white-space:nowrap">氏名</th><th style="white-space:nowrap">役職</th><th style="white-space:nowrap">権限</th><th style="white-space:nowrap">雇用形態</th><th style="white-space:nowrap">入職日</th><th style="white-space:nowrap">退職日</th><th style="white-space:nowrap">資格・免許</th><th style="white-space:nowrap">担当数</th></tr></thead><tbody id="st-tb"></tbody></table></div></div>';
   renderSTbl();
 }
 function _isStaffActive(s,ym){
@@ -13910,11 +13937,11 @@ function renderSTbl(){
   var retired=S.staff.filter(function(s){return!_isStaffActive(s,thisYM);});
   var rows='';
   if(active.length===0&&retired.length===0){
-    rows='<tr><td colspan="7" style="text-align:center;color:var(--sub);padding:28px">スタッフが登録されていません</td></tr>';
+    rows='<tr><td colspan="8" style="text-align:center;color:var(--sub);padding:28px">スタッフが登録されていません</td></tr>';
   }
   active.forEach(function(s){rows+=_staffRow(s);});
   if(retired.length>0){
-    rows+='<tr><td colspan="7" style="background:#f5f0ea;color:var(--sub);font-size:11px;padding:6px 10px">入職前・退職済（'+retired.length+'名）</td></tr>';
+    rows+='<tr><td colspan="8" style="background:#f5f0ea;color:var(--sub);font-size:11px;padding:6px 10px">入職前・退職済（'+retired.length+'名）</td></tr>';
     retired.forEach(function(s){rows+=_staffRow(s,true);});
   }
   document.getElementById('st-tb').innerHTML=rows;
@@ -13939,6 +13966,7 @@ function _staffRow(s,isRetired){
   return'<tr style="'+st+';cursor:pointer" onclick=\'openSM('+JSON.stringify(s).replace(/\'/g,"&#39;")+')\'>'+
     '<td style="font-weight:600;white-space:nowrap">'+esc(s.name)+'</td>'+
     '<td style="white-space:nowrap">'+esc(s.role||'')+'</td>'+
+    '<td style="white-space:nowrap">'+renderStaffPermBadge(s)+'</td>'+
     '<td style="font-size:11px;white-space:nowrap">'+esc(s.employment||'-')+'</td>'+
     '<td style="font-size:11px;white-space:nowrap">'+(s.startDate?fmtDate(s.startDate):'-')+'</td>'+
     '<td style="font-size:11px;white-space:nowrap">'+(s.endDate?'<span style="color:#c62828">'+fmtDate(s.endDate)+'</span>':'-')+'</td>'+
@@ -14518,6 +14546,12 @@ function openSM(s){
   var empls=['正社員','パート・アルバイト','非常勤','業務委託','その他'];
   var roleOpts=roles.map(function(r){return'<option value="'+esc(r)+'"'+(s.role===r?' selected':'')+'>'+esc(r)+'</option>';}).join('');
   var empOpts=empls.map(function(e){return'<option'+(s.employment===e?' selected':'')+'>'+e+'</option>';}).join('');
+  var curPermVal=(s.id && getStaffPermMap()[s.id])?String(getStaffPermMap()[s.id]):'';
+  var permOpts=
+    '<option value=""'+(curPermVal===''?' selected':'')+'>自動（役職から判定）</option>'+
+    '<option value="admin"'+(curPermVal==='admin'?' selected':'')+'>🔑 管理者（全機能・設定・スタッフ管理）</option>'+
+    '<option value="sabikan"'+(curPermVal==='sabikan'?' selected':'')+'>📋 サビ管権限（個別支援計画AI作成可）</option>'+
+    '<option value="general"'+(curPermVal==='general'?' selected':'')+'>👤 一般スタッフ（日常支援業務のみ）</option>';
   var quals=[];try{quals=JSON.parse(s.qualifications||'[]');}catch(e){}
   function qRow(i,q){q=q||{name:'',acquired:'',expires:''};
     return'<tr id="sq-row-'+i+'">'+
@@ -14539,7 +14573,7 @@ function openSM(s){
     '</div>'+
     '<div class="grid2">'+
       '<div class="field"><label>雇用形態</label><select id="sm-emp" style="width:100%"><option value="">-- 選択 --</option>'+empOpts+'</select></div>'+
-      '<div></div>'+
+      '<div class="field"><label>システム権限</label><select id="sm-perm" style="width:100%">'+permOpts+'</select></div>'+
     '</div>'+
     '<div class="grid2">'+
       '<div class="field"><label>入職日</label><input type="date" id="sm-sd" value="'+(s.startDate||'')+'" style="width:100%"></div>'+
@@ -14613,9 +14647,32 @@ async function saveS(id){
     password:pwd,
     qualifications:JSON.stringify(collectQuals())
   };
+  var permVal = document.getElementById('sm-perm') ? document.getElementById('sm-perm').value : '';
   if(!d.name){unlockUI();await cAlert('氏名を入力');return;}
   try{
-    if(id){d.id=id;await gas('updateStaff',d);}else{await gas('addStaff',d);}
+    var savedId=id;
+    if(id){
+      d.id=id;
+      await gas('updateStaff',d);
+    }else{
+      var added=await gas('addStaff',d);
+      if(added && added.id) savedId=added.id;
+    }
+    if(savedId){
+      var pMap=getStaffPermMap();
+      var hadPerm=Object.prototype.hasOwnProperty.call(pMap,savedId);
+      if(permVal==='admin'||permVal==='sabikan'||permVal==='general'){
+        if(pMap[savedId]!==permVal){
+          pMap[savedId]=permVal;
+          await gas('updateSetting','staffPermissions',JSON.stringify(pMap));
+          S.settings=await gas('getSettings');
+        }
+      }else if(hadPerm){
+        delete pMap[savedId];
+        await gas('updateSetting','staffPermissions',JSON.stringify(pMap));
+        S.settings=await gas('getSettings');
+      }
+    }
     S.staff=await gas('getStaff');
     toast('✅ 保存しました');closeModal('st-modal');renderStaff(document.getElementById('content'));
   }catch(e){await cAlert('失敗: '+e);}finally{unlockUI();}
@@ -14623,7 +14680,16 @@ async function saveS(id){
 async function delS(id){
   if (!isAdminUser()){ await cAlert('管理者以外はスタッフ情報を削除できません'); return; }
   if(!await cConfirm('削除しますか？'))return;
-  try{await gas('deleteStaff',id);S.staff=await gas('getStaff');renderStaff(document.getElementById('content'));}catch(e){await cAlert('失敗');}
+  try{
+    await gas('deleteStaff',id);
+    var pMap=getStaffPermMap();
+    if(Object.prototype.hasOwnProperty.call(pMap,id)){
+      delete pMap[id];
+      await gas('updateSetting','staffPermissions',JSON.stringify(pMap));
+      S.settings=await gas('getSettings');
+    }
+    S.staff=await gas('getStaff');renderStaff(document.getElementById('content'));
+  }catch(e){await cAlert('失敗');}
 }
 
 // ═══ 有給管理（第17条準拠） ═══
