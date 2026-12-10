@@ -2081,7 +2081,7 @@
 
     function isScheduledToday(user, date) {
       if (!date) return false;
-      if (user.userStatus === '利用終了') return false;
+      if (user.userStatus === '利用終了' && !user.endDate) return false;
       if (user.enrollDate && user.enrollDate > date) return false;
       if (user.endDate && user.endDate < date) return false;
       var attMap = ATTENDANCE_CACHE[date] || {};
@@ -2117,7 +2117,7 @@
       var attMap = ATTENDANCE_CACHE[date] || {};
 
       var list = USERS.filter(function (u) {
-        if (u.userStatus === '利用終了') return false;
+        if (u.userStatus === '利用終了' && !u.endDate) return false;
         if (u.enrollDate && u.enrollDate > date) return false;
         if (u.endDate && u.endDate < date) return false;
         if (!kw) return true;

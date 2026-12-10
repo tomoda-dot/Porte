@@ -1112,7 +1112,11 @@
           gas('getClosedDays', ym).catch(function(){ return []; })
         ]);
         PORTE_USERS = (res[0] || []).filter(function(u) {
-          return u && u.userStatus !== '利用終了';
+          if (!u) return false;
+          if (u.enrollDate && u.enrollDate > dateStr) return false;
+          if (u.endDate && u.endDate < dateStr) return false;
+          if (u.userStatus === '利用終了' && !u.endDate) return false;
+          return true;
         });
         var attMap = {};
         (res[1] || []).forEach(function(a) {

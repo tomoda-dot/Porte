@@ -158,7 +158,7 @@ async function getTimecardUsers(){
 
   var result=[];
   users.forEach(function(u){
-    if(u.userStatus==='利用終了')return;
+    if(u.userStatus==='利用終了'&&!u.endDate)return;
     if(u.enrollDate&&u.enrollDate>today2)return;
     if(u.endDate&&u.endDate<today2)return;
     var rec=null;att.forEach(function(a){if(String(a.userId)===String(u.id))rec=a;});
