@@ -567,6 +567,7 @@ var getPmId=function(rep,att,user,dateStr){
 var wtRate=function(id){return Number((S.workTypes.find(function(w){return String(w.id)===String(id);})||{}).rate)||0;};
 var staffName=function(id){return(S.staff.find(function(s){return String(s.id)===String(id);})||{}).name||'';};
 var isUserActive=function(u,d){if(!u)return false;if(!d)d=today();d=String(d).slice(0,10);if(d.length===7){var ymStart=d+'-01',ymEnd=d+'-31';if(u.enrollDate&&u.enrollDate>ymEnd)return false;if(u.endDate&&u.endDate<ymStart)return false;if(u.userStatus==='利用終了'&&!u.endDate&&d>=today().slice(0,7))return false;return true;}if(u.enrollDate&&u.enrollDate>d)return false;if(u.endDate&&u.endDate<d)return false;if(u.userStatus==='利用終了'&&!u.endDate&&d>=today())return false;return true;};
+var isUserEndedNow=function(u){if(!u)return true;var td=today();if(u.endDate){return String(u.endDate).slice(0,10)<td;}return u.userStatus==='利用終了';};
 var isStaffActive=function(s,d){if(!s)return false;var lid=String(s.loginId||'').toLowerCase();var name=String(s.name||'').toLowerCase();if(lid==='administrator'||name==='administrator')return false;var st=String(s.status||s.userStatus||'').trim();if(['無効','非表示','削除'].indexOf(st)>=0)return false;if(s.isArchived===true||s.active===false)return false;var td=typeof today==='function'?today():new Date().toISOString().slice(0,10);if(!d)d=td;d=String(d).slice(0,10);if(d.length===7){var ymStart=d+'-01',ymEnd=d+'-31';if(s.startDate&&s.startDate>ymEnd)return false;if(s.endDate&&s.endDate<ymStart)return false;if(['退職','退職済','離職','利用終了','退所'].indexOf(st)>=0||s.isRetired===true){if(!s.endDate&&d>=td.slice(0,7))return false;}return true;}if(s.startDate&&s.startDate>d)return false;if(s.endDate&&s.endDate<d)return false;if(['退職','退職済','離職','利用終了','退所'].indexOf(st)>=0||s.isRetired===true){if(!s.endDate||s.endDate<=d)return false;}return true;};
 var _isStaffActive=isStaffActive;
 var PREFS=['北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県','茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県','新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県','静岡県','愛知県','三重県','滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県','鳥取県','島根県','岡山県','広島県','山口県','徳島県','香川県','愛媛県','高知県','福岡県','佐賀県','長崎県','熊本県','大分県','宮崎県','鹿児島県','沖縄県'];
@@ -2426,7 +2427,7 @@ async function applyTemplate(){
 // ═══ 利用者管理（参考画面準拠） ═══
 var uFilter='all',uKana='',uSearch='',uStaff='';
 function renderUsers(c){
-  var all=S.users.length,act=S.users.filter(function(u){return u.userStatus!=='利用終了';}).length,end=S.users.filter(function(u){return u.userStatus==='利用終了';}).length;
+  var all=S.users.length,act=S.users.filter(function(u){return !isUserEndedNow(u);}).length,end=S.users.filter(function(u){return isUserEndedNow(u);}).length;
   c.innerHTML='<div class="hd-row"><h2>👥 利用者一覧</h2><button class="bp" onclick="openUserModal()">＋ 利用者登録</button></div>'+
     '<div class="card">'+
     // ステータスフィルター
@@ -2456,8 +2457,8 @@ function renderUsers(c){
 function filterU(){
   var list=S.users.slice();
   // ステータスフィルター
-  if(uFilter==='active')list=list.filter(function(u){return u.userStatus!=='利用終了';});
-  if(uFilter==='ended')list=list.filter(function(u){return u.userStatus==='利用終了';});
+  if(uFilter==='active')list=list.filter(function(u){return !isUserEndedNow(u);});
+  if(uFilter==='ended')list=list.filter(function(u){return isUserEndedNow(u);});
   // あかさたなフィルター
   if(uKana){var group=KANA_GROUPS.find(function(g){return g.label===uKana;});
     if(group)list=list.filter(function(u){var f=(u.furigana||'').charAt(0);return group.chars.indexOf(f)>=0;});}
@@ -2469,7 +2470,10 @@ function filterU(){
   document.getElementById('u-tbody').innerHTML=list.length===0
     ?'<tr><td colspan="8" style="text-align:center;color:var(--sub);padding:28px">該当する利用者がいません</td></tr>'
     :list.map(function(u){
-      var isActive=u.userStatus!=='利用終了';
+      var isActive=!isUserEndedNow(u);
+      var statusBadge=isActive
+        ? ('<span class="status-active">利用中</span>'+(u.endDate?' <span style="font-size:10px;color:#e65100;font-weight:700">(終了予定)</span>':''))
+        : '<span class="status-ended">利用終了</span>';
       return'<tr onclick=\'openUserModal('+JSON.stringify(u).replace(/\'/g,"&#39;")+')\' style="cursor:pointer" onmouseover="this.style.background=\'#f5f0ea\'" onmouseout="this.style.background=\'\'">'+
         '<td style="font-size:11px;color:var(--acc);font-weight:600;white-space:nowrap">'+esc(u.recipientNumber||'−')+'</td>'+
         '<td style="font-size:11px;white-space:nowrap">'+esc(u.serviceType||'就労B型')+'</td>'+
@@ -2478,7 +2482,7 @@ function filterU(){
         '<td style="font-size:11px;white-space:nowrap">'+fmtDate(u.enrollDate)+'</td>'+
         '<td style="font-size:11px;white-space:nowrap">'+fmtDate(u.supportEndDate)+'</td>'+
         '<td style="font-size:11px;white-space:nowrap">'+fmtDate(u.endDate)+'</td>'+
-        '<td style="white-space:nowrap"><span class="'+(isActive?'status-active':'status-ended')+'">'+(isActive?'利用中':'利用終了')+'</span></td></tr>';
+        '<td style="white-space:nowrap">'+statusBadge+'</td></tr>';
     }).join('');
   document.getElementById('u-count').textContent='表示: '+list.length+'件 / 全'+S.users.length+'件';
   // タブのアクティブ表示を更新
@@ -3078,7 +3082,7 @@ function openUserModal(u, isTabSwitch){
   sidebar+='<div id="ue-list" style="padding:4px">';
   S.users.forEach(function(x){
     var isCur=isEdit&&d.id===x.id;
-    var isEnded=x.userStatus==='利用終了';
+    var isEnded=isUserEndedNow(x);
     sidebar+='<div onclick=\'guardNav(function(){openUserModal('+JSON.stringify(x).replace(/\'/g,"&#39;")+');})\' class="ue-item" data-status="'+(isEnded?'ended':'active')+'" data-furi="'+esc(x.furigana||'')+'" data-name="'+esc(x.name)+'" style="padding:5px 8px;cursor:pointer;font-size:12px;border-radius:4px;margin-bottom:1px;'+(isCur?'background:var(--pri);color:#fff;font-weight:700':'')+(isEnded&&!isCur?';opacity:0.5':'')+'"><div style="font-weight:600;display:flex;justify-content:space-between;align-items:center">'+esc(x.name)+(isEnded?'<span style="font-size:9px;'+(isCur?'color:rgba(255,255,255,.7)':'color:#999')+'">終了</span>':'')+'</div><div style="font-size:10px;'+(isCur?'color:rgba(255,255,255,.7)':'color:#999')+'">'+esc(x.furigana||'')+'</div></div>';
   });
   sidebar+='</div></div>';
@@ -3199,7 +3203,7 @@ function openUserModal(u, isTabSwitch){
   html+='<div class="card" style="margin-bottom:12px"><div class="section-title" style="margin-top:0">利用期間</div>'+
     '<div class="grid3">'+
     '<div class="field"><label>利用開始日</label><input type="date" id="uf-enroll" value="'+(d.enrollDate||'')+'" style="width:100%"></div>'+
-    '<div class="field"><label>利用終了日</label><input type="date" id="uf-edate" value="'+(d.endDate||'')+'" style="width:100%" onchange="if(this.value){document.getElementById(\'uf-ustatus\').value=\'利用終了\';}"></div>'+
+    '<div class="field"><label>利用終了日</label><input type="date" id="uf-edate" value="'+(d.endDate||'')+'" style="width:100%" onchange="var stEl=document.getElementById(\'uf-ustatus\');if(stEl){if(this.value&&this.value<today()){stEl.value=\'利用終了\';}else if(this.value&&this.value>=today()){stEl.value=\'利用中\';}}"></div>'+
     '<div class="field"><label>状態</label><select id="uf-ustatus" style="width:100%"><option'+(d.userStatus!=='利用終了'?' selected':'')+'>利用中</option><option'+(d.userStatus==='利用終了'?' selected':'')+'>利用終了</option></select></div></div>'+
     '<div class="grid2"><div class="field"><label>終了理由</label><input id="uf-endreason" value="'+esc(d.endReason||'')+'" placeholder="例：一般就労移行、体調不良など" style="width:100%"></div><div></div></div></div>';
 
@@ -5739,8 +5743,8 @@ function _psRenderFromData(c){
   // フィルタ適用
   var kanaMap={あ:'あいうえお',か:'かきくけこ',さ:'さしすせそ',た:'たちつてと',な:'なにぬねの',は:'はひふへほ',ま:'まみむめも',や:'やゆよ',ら:'らりるれろ',わ:'わをん'};
   var users=allUsers.filter(function(u){
-    if(pf.status==='active'&&u.userStatus==='利用終了')return false;
-    if(pf.status==='ended'&&u.userStatus!=='利用終了')return false;
+    if(pf.status==='active'&&isUserEndedNow(u))return false;
+    if(pf.status==='ended'&&!isUserEndedNow(u))return false;
     if(pf.kana!=='全'){var furi=(u.furigana||'').charAt(0);if(!furi||kanaMap[pf.kana].indexOf(furi)<0)return false;}
     if(pf.search){var q=pf.search.toLowerCase();if((u.name||'').toLowerCase().indexOf(q)<0&&(u.furigana||'').toLowerCase().indexOf(q)<0)return false;}
     return true;
