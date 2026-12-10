@@ -520,7 +520,11 @@
     }
     input[type="date"].jp-date-enhanced {
       padding-right: 28px !important;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent !important;
+      background: #fff;
     }
+    input[type="date"].jp-date-enhanced::-webkit-date-and-time-value,
     input[type="date"].jp-date-enhanced::-webkit-datetime-edit,
     input[type="date"].jp-date-enhanced::-webkit-datetime-edit-fields-wrapper,
     input[type="date"].jp-date-enhanced::-webkit-datetime-edit-text,
@@ -528,11 +532,12 @@
     input[type="date"].jp-date-enhanced::-webkit-datetime-edit-month-field,
     input[type="date"].jp-date-enhanced::-webkit-datetime-edit-day-field {
       color: transparent !important;
+      -webkit-text-fill-color: transparent !important;
       opacity: 0 !important;
     }
     .jp-date-overlay {
       position: absolute;
-      left: 10px;
+      left: 6px;
       right: 26px;
       top: 50%;
       transform: translateY(-50%);
@@ -544,6 +549,8 @@
       font-size: 14px;
       font-weight: 600;
       color: #333;
+      background: #fff;
+      padding: 2px 4px;
     }
 
     #sidebar-header .search-box {

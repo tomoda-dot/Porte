@@ -194,6 +194,7 @@
       background: #fff;
       cursor: pointer;
       color: transparent !important;
+      -webkit-text-fill-color: transparent !important;
       position: relative;
     }
     input[type="date"].jp-date-enhanced::-webkit-calendar-picker-indicator {
@@ -206,6 +207,7 @@
       cursor: pointer;
       opacity: 0.75;
     }
+    input[type="date"].jp-date-enhanced::-webkit-date-and-time-value,
     input[type="date"].jp-date-enhanced::-webkit-datetime-edit,
     input[type="date"].jp-date-enhanced::-webkit-datetime-edit-fields-wrapper,
     input[type="date"].jp-date-enhanced::-webkit-datetime-edit-text,
@@ -213,14 +215,15 @@
     input[type="date"].jp-date-enhanced::-webkit-datetime-edit-month-field,
     input[type="date"].jp-date-enhanced::-webkit-datetime-edit-day-field {
       color: transparent !important;
+      -webkit-text-fill-color: transparent !important;
       opacity: 0 !important;
       width: 0 !important;
       padding: 0 !important;
     }
     .jp-date-overlay {
       position: absolute;
-      left: 12px;
-      right: 36px;
+      left: 8px;
+      right: 34px;
       top: 50%;
       transform: translateY(-50%);
       pointer-events: none;
@@ -228,6 +231,8 @@
       font-size: 14px;
       font-weight: 800;
       color: var(--txt);
+      background: #fff;
+      padding: 2px 4px;
     }
 
     /* Summary Chips */
