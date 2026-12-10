@@ -3051,6 +3051,7 @@ function openUserModal(u, isTabSwitch){
   html+='<button onclick="switchUserTab(\'assessment\')" style="padding:8px 20px;font-size:13px;font-weight:600;border:none;cursor:pointer;border-bottom:3px solid '+(ueTab==='assessment'?'var(--pri)':'transparent')+';background:'+(ueTab==='assessment'?'#f5f0ea':'transparent')+';color:'+(ueTab==='assessment'?'var(--pri)':'var(--sub)')+'">📝 アセスメント</button>';
   html+='<button onclick="switchUserTab(\'plan\')" style="padding:8px 20px;font-size:13px;font-weight:600;border:none;cursor:pointer;border-bottom:3px solid '+(ueTab==='plan'?'var(--pri)':'transparent')+';background:'+(ueTab==='plan'?'#f5f0ea':'transparent')+';color:'+(ueTab==='plan'?'var(--pri)':'var(--sub)')+'">📄 個別支援計画</button>';
   html+='<button onclick="switchUserTab(\'schedule\')" style="padding:8px 20px;font-size:13px;font-weight:600;border:none;cursor:pointer;border-bottom:3px solid '+(ueTab==='schedule'?'var(--pri)':'transparent')+';background:'+(ueTab==='schedule'?'#f5f0ea':'transparent')+';color:'+(ueTab==='schedule'?'var(--pri)':'var(--sub)')+'">📅 予定表</button>';
+  html+='<button onclick="switchUserTab(\'eval\')" style="padding:8px 20px;font-size:13px;font-weight:600;border:none;cursor:pointer;border-bottom:3px solid '+(ueTab==='eval'?'var(--pri)':'transparent')+';background:'+(ueTab==='eval'?'#f5f0ea':'transparent')+';color:'+(ueTab==='eval'?'var(--pri)':'var(--sub)')+'">🎓 評価・引き継ぎシート</button>';
   html+='</div>';
 
   if(ueTab==='basic'){
@@ -3278,6 +3279,10 @@ function openUserModal(u, isTabSwitch){
   // ===== 予定表タブ =====
   html+='<div id="schedule-area"><div style="text-align:center;padding:20px;color:var(--sub)">読み込み中...</div></div>';
   setTimeout(function(){loadSchedule(d.id);},50);
+  }else if(ueTab==='eval'){
+  // ===== 評価・引き継ぎシートタブ =====
+  html+='<div id="eval-area"><div style="text-align:center;padding:20px;color:var(--sub)">読み込み中...</div></div><div id="eval-modal"></div>';
+  setTimeout(function(){loadEvalSheets(d.id);},50);
   } // end tab
 
   // ボタン（全タブ共通 - ヘッダーに移動済み。削除ボタンのみ残す）
@@ -3297,6 +3302,605 @@ function openUserModal(u, isTabSwitch){
   window.scrollTo(0,0);
   // フィルタ状態を再適用
   filterUserList();
+}
+
+// ═══ 評価・引き継ぎシート（一般就労・ナビゲーションブック） ═══
+var _evalSheetsCache={};
+var _evalSkillRows=[];
+
+function _getEvalSettingKey(userId){ return 'evalSheets_' + userId; }
+
+function _readEvalSheetsFromSettings(userId){
+  try{
+    var raw = S.settings && S.settings[_getEvalSettingKey(userId)];
+    if(raw){
+      var arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if(Array.isArray(arr)) return arr;
+    }
+  }catch(e){}
+  return [];
+}
+
+async function loadEvalSheets(userId){
+  var el=document.getElementById('eval-area');
+  if(!el) return;
+  if(!userId){
+    el.innerHTML='<div class="card" style="text-align:center;padding:28px;color:var(--sub)">先に利用者を登録してから評価・引き継ぎシートを作成してください。</div>';
+    return;
+  }
+  try{
+    S.settings = await gas('getSettings');
+    var list = _readEvalSheetsFromSettings(userId);
+    _evalSheetsCache[userId] = list;
+    renderEvalSheetsArea(userId);
+  }catch(e){
+    el.innerHTML='<div class="card" style="padding:20px;color:#c62828">読み込み失敗: '+esc(String(e))+'</div>';
+  }
+}
+
+function renderEvalSheetsArea(userId){
+  var el=document.getElementById('eval-area');
+  if(!el) return;
+  var u = S.users.find(function(x){ return x.id === userId; }) || window._ueCurrentData || {};
+  var list = (_evalSheetsCache[userId] || []).slice().sort(function(a,b){
+    return String(b.createdDate||'').localeCompare(String(a.createdDate||'')) || String(b.updatedAt||'').localeCompare(String(a.updatedAt||''));
+  });
+
+  var h='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">'+
+    '<div>'+
+      '<h3 style="margin:0;font-size:16px">🎓 評価・引き継ぎシート（ナビゲーションブック）</h3>'+
+      '<p style="margin:4px 0 0;font-size:11px;color:var(--sub)">一般就労への移行時や定期振り返りに、強み・注意点・効果的だった配慮をまとめてご本人へお渡しできます。</p>'+
+    '</div>'+
+    '<button class="bp" onclick="openEvalSheetModal(\''+esc(userId)+'\')" style="font-size:13px;padding:8px 16px;font-weight:700">＋ 新規シート作成</button>'+
+  '</div>';
+
+  if(list.length === 0){
+    h+='<div class="card" style="text-align:center;padding:34px 20px;color:var(--sub)">'+
+      '<div style="font-size:28px;margin-bottom:8px">🎓</div>'+
+      '<div style="font-weight:700;color:var(--text);margin-bottom:6px">評価・引き継ぎシートはまだ作成されていません</div>'+
+      '<div style="font-size:12px;margin-bottom:14px">「＋ 新規シート作成」から、Porteの日報・出欠データを使った <b>✨ AI自動下書き</b> で簡単に作成できます。</div>'+
+      '<button class="bp" onclick="openEvalSheetModal(\''+esc(userId)+'\')">✨ 最初の評価シートを作成する</button>'+
+    '</div>';
+    el.innerHTML = h;
+    return;
+  }
+
+  list.forEach(function(s){
+    var skillPreview = (s.skills||[]).slice(0,3).map(function(sk){
+      return '<span style="display:inline-block;background:#f5f0ea;border:1px solid #e0d6cf;border-radius:12px;padding:2px 8px;font-size:11px;margin:2px 4px 2px 0"><b>'+esc(sk.item)+'</b>: '+esc(sk.rank)+'</span>';
+    }).join('');
+    h+='<div class="card" style="margin-bottom:10px;border-left:4px solid var(--pri)">'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">'+
+        '<div>'+
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
+            '<span style="background:#e8f5e9;color:#2e7d32;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px">'+esc(s.purpose||'一般就労引き継ぎ')+'</span>'+
+            '<span style="font-weight:700;font-size:14px">'+esc(s.createdDate ? fmtDate(s.createdDate) : '')+' 作成</span>'+
+            '<span style="font-size:11px;color:var(--sub)">担当: '+esc(s.author||'-')+'</span>'+
+          '</div>'+
+          (s.targetJob ? '<div style="font-size:12px;color:#555;margin-top:4px">就職先・職種: <b>'+esc(s.targetJob)+'</b></div>' : '')+
+          (skillPreview ? '<div style="margin-top:6px">'+skillPreview+'</div>' : '')+
+          (s.overallText ? '<div style="font-size:12px;color:#555;margin-top:6px;line-height:1.5;max-width:760px">'+esc(s.overallText.slice(0,110))+(s.overallText.length>110?'…':'')+'</div>' : '')+
+        '</div>'+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+          '<button class="bp" onclick="printEvalSheet(\''+esc(userId)+'\',\''+esc(s.id)+'\')" style="font-size:11px;padding:5px 11px">🖨️ A4印刷 / PDF</button>'+
+          '<button class="bg" onclick="openEvalSheetModal(\''+esc(userId)+'\',\''+esc(s.id)+'\')" style="font-size:11px;padding:5px 11px">✏️ 編集</button>'+
+          '<button class="br" onclick="deleteEvalSheet(\''+esc(userId)+'\',\''+esc(s.id)+'\')" style="font-size:11px;padding:5px 10px">削除</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  });
+  el.innerHTML = h;
+}
+
+function _defaultEvalSkills(){
+  return [
+    { item:'作業の正確性・丁寧さ', rank:'○ 良好', detail:'' },
+    { item:'作業スピード・持続力', rank:'○ 良好', detail:'' },
+    { item:'報連相・指示の理解', rank:'○ 良好', detail:'' },
+    { item:'対人関係・コミュニケーション', rank:'○ 良好', detail:'' },
+    { item:'生活リズム・体調自己管理', rank:'○ 良好', detail:'' }
+  ];
+}
+
+function _renderEvalSkillRowsHTML(){
+  var ranks=['◎ 非常に良好','○ 良好','△ 配慮・サポートありで可能','― 評価対象外'];
+  return _evalSkillRows.map(function(r, idx){
+    var opts = ranks.map(function(rk){
+      return '<option value="'+esc(rk)+'"'+(r.rank===rk?' selected':'')+'>'+esc(rk)+'</option>';
+    }).join('');
+    return '<tr>'+
+      '<td style="padding:4px;white-space:nowrap;text-align:center">'+
+        '<button type="button" onclick="_moveEvalSkillRow('+idx+',-1)" style="border:1px solid #ddd;background:#fff;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:11px"'+(idx===0?' disabled':'')+'>↑</button> '+
+        '<button type="button" onclick="_moveEvalSkillRow('+idx+',1)" style="border:1px solid #ddd;background:#fff;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:11px"'+(idx===_evalSkillRows.length-1?' disabled':'')+'>↓</button>'+
+      '</td>'+
+      '<td style="padding:4px"><input type="text" value="'+esc(r.item||'')+'" oninput="_evalSkillRows['+idx+'].item=this.value" placeholder="評価項目" style="width:100%;font-size:12px;padding:5px 7px;border:1px solid #ddd;border-radius:6px"></td>'+
+      '<td style="padding:4px"><select onchange="_evalSkillRows['+idx+'].rank=this.value" style="width:100%;font-size:12px;padding:5px;border:1px solid #ddd;border-radius:6px">'+opts+'</select></td>'+
+      '<td style="padding:4px"><textarea rows="2" oninput="_evalSkillRows['+idx+'].detail=this.value" placeholder="具体的な強みやエピソード" style="width:100%;font-size:12px;padding:5px 7px;border:1px solid #ddd;border-radius:6px;line-height:1.5">'+esc(r.detail||'')+'</textarea></td>'+
+      '<td style="padding:4px;text-align:center"><button type="button" onclick="_removeEvalSkillRow('+idx+')" style="background:none;border:none;color:#c62828;cursor:pointer;font-size:14px">✕</button></td>'+
+    '</tr>';
+  }).join('');
+}
+
+function _refreshEvalSkillTable(){
+  var tb = document.getElementById('ev-skill-tb');
+  if(tb) tb.innerHTML = _renderEvalSkillRowsHTML();
+}
+function _addEvalSkillRow(){
+  _evalSkillRows.push({ item:'', rank:'○ 良好', detail:'' });
+  _refreshEvalSkillTable();
+}
+function _removeEvalSkillRow(idx){
+  _evalSkillRows.splice(idx, 1);
+  _refreshEvalSkillTable();
+}
+function _moveEvalSkillRow(idx, delta){
+  var t = idx + delta;
+  if(t < 0 || t >= _evalSkillRows.length) return;
+  var tmp = _evalSkillRows[idx]; _evalSkillRows[idx] = _evalSkillRows[t]; _evalSkillRows[t] = tmp;
+  _refreshEvalSkillTable();
+}
+
+function openEvalSheetModal(userId, sheetId){
+  var u = S.users.find(function(x){ return x.id === userId; }) || window._ueCurrentData || {};
+  var list = _evalSheetsCache[userId] || [];
+  var existing = sheetId ? list.find(function(x){ return x.id === sheetId; }) : null;
+  var isEdit = !!existing;
+  var sess = getSession() || {};
+  var defaultPeriod = (u.enrollDate ? fmtDate(u.enrollDate) : '') + ' 〜 ' + (u.endDate ? fmtDate(u.endDate) : fmtDate(today()));
+  var s = existing ? JSON.parse(JSON.stringify(existing)) : {
+    id: '',
+    userId: userId,
+    createdDate: today(),
+    author: sess.name || '',
+    purpose: '一般就労引き継ぎ',
+    targetJob: '',
+    periodText: defaultPeriod,
+    aiMemo: '',
+    attSummary: '',
+    rhythmText: '',
+    skills: _defaultEvalSkills(),
+    cautionText: '',
+    accommodationsText: '',
+    selfAdvocacyText: '',
+    overallText: ''
+  };
+  _evalSkillRows = (Array.isArray(s.skills) && s.skills.length > 0) ? s.skills : _defaultEvalSkills();
+
+  var cardStyle = 'background:#faf8f5;border:1px solid #e5dfd8;border-radius:10px;padding:14px;margin-bottom:14px';
+  var secHdStyle = 'font-size:13px;font-weight:700;color:var(--pri);padding-bottom:6px;margin-bottom:10px;border-bottom:1px solid #e5dfd8;display:flex;justify-content:space-between;align-items:center';
+  var modalEl = document.getElementById('eval-modal');
+  if(!modalEl){
+    modalEl = document.createElement('div');
+    modalEl.id = 'eval-modal';
+    document.body.appendChild(modalEl);
+  }
+  modalEl.innerHTML =
+    '<div class="overlay" onclick="closeModal(\'eval-modal\')">'+
+    '<div class="modal" style="width:860px;max-width:95vw;max-height:90vh;overflow-y:auto" onclick="event.stopPropagation()">'+
+      '<div class="modal-hd"><h3>🎓 '+(isEdit?'評価・引き継ぎシートの編集':'評価・引き継ぎシートの作成')+'（'+esc(u.name||'')+' 様）</h3><button class="modal-close" onclick="closeModal(\'eval-modal\')">✕</button></div>'+
+
+      // AI自動下書きボックス
+      '<div style="background:linear-gradient(135deg,#f3e5f5 0%,#ede7f6 100%);border:1.5px solid #b39ddb;border-radius:10px;padding:14px;margin-bottom:14px">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">'+
+          '<div>'+
+            '<div style="font-size:13px;font-weight:800;color:#4527a0">✨ Porteの日報・出欠データからAI自動下書き</div>'+
+            '<div style="font-size:11px;color:#5e35b1;margin-top:2px">文章作成が苦手な場合でも、Porteの記録をもとに強み・注意点・配慮事項・応援メッセージまで一括作成します。</div>'+
+          '</div>'+
+          '<button type="button" id="btn-ev-ai-gen" onclick="generateEvalSheetAI(\''+esc(userId)+'\')" style="background:linear-gradient(135deg,#5e35b1,#7e57c2);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(94,53,177,.25)">✨ AIで全項目を自動下書き</button>'+
+        '</div>'+
+        '<div class="field" style="margin-bottom:0">'+
+          '<label style="font-size:11px;color:#4527a0">💡 AIへのひとことメモ（任意・単語だけでもOK：例「軽作業が丁寧、午後は疲れやすい、事務職へ一般就労予定」）</label>'+
+          '<input id="ev-ai-memo" value="'+esc(s.aiMemo||'')+'" placeholder="伝えたい強み・注意点・就職先の雰囲気などを自由に記入（空欄のままでも自動生成できます）" style="width:100%;background:#fff">'+
+        '</div>'+
+      '</div>'+
+
+      // ① 基本情報
+      '<div style="'+cardStyle+'">'+
+        '<div style="'+secHdStyle+'"><span>📋 基本情報</span></div>'+
+        '<div class="grid3">'+
+          '<div class="field"><label>ご利用者名</label><input value="'+esc(u.name||'')+'" disabled style="width:100%;background:#f0ece6"></div>'+
+          '<div class="field"><label>シート種別</label><select id="ev-purpose" style="width:100%">'+
+            ['一般就労引き継ぎ','定期評価・振り返り','実習・体験評価'].map(function(p){ return '<option value="'+p+'"'+(s.purpose===p?' selected':'')+'>'+p+'</option>'; }).join('')+
+          '</select></div>'+
+          '<div class="field"><label>作成日 *</label><input type="date" id="ev-date" value="'+(s.createdDate||today())+'" style="width:100%"></div>'+
+        '</div>'+
+        '<div class="grid3">'+
+          '<div class="field"><label>利用期間</label><input id="ev-period" value="'+esc(s.periodText||'')+'" placeholder="例: 2025/04/01 〜 2026/12/31" style="width:100%"></div>'+
+          '<div class="field"><label>就職先・希望職種（任意）</label><input id="ev-job" value="'+esc(s.targetJob||'')+'" placeholder="例: 一般企業 軽作業・品出し" style="width:100%"></div>'+
+          '<div class="field"><label>記録作成者（担当）</label><input id="ev-author" value="'+esc(s.author||'')+'" placeholder="担当スタッフ名" style="width:100%"></div>'+
+        '</div>'+
+      '</div>'+
+
+      // ② 通所・生活リズム・作業体力
+      '<div style="'+cardStyle+'">'+
+        '<div style="'+secHdStyle+'"><span>📊 通所・生活リズム・作業体力</span><span id="ev-att-badge" style="font-size:11px;font-weight:600;color:#2e7d32">'+(s.attSummary?esc(s.attSummary):'')+'</span></div>'+
+        '<input type="hidden" id="ev-att-summary" value="'+esc(s.attSummary||'')+'">'+
+        '<div class="field" style="margin-bottom:0"><label>通所状況・体力の所見</label><textarea id="ev-rhythm" rows="3" style="width:100%;line-height:1.6" placeholder="出勤ペース、連続作業の持続力、生活リズムの安定度など（AI自動下書きで自動入力されます）">'+esc(s.rhythmText||'')+'</textarea></div>'+
+      '</div>'+
+
+      // ③ 強み・作業スキル評価
+      '<div style="'+cardStyle+'">'+
+        '<div style="'+secHdStyle+'"><span>⭐ 強み・作業スキル評価</span><button type="button" onclick="_addEvalSkillRow()" style="font-size:11px;padding:3px 10px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer">＋ 行を追加</button></div>'+
+        '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;background:#fff"><thead><tr style="background:#f5f0ea;font-size:11px">'+
+          '<th style="width:60px;padding:6px">順序</th><th style="width:190px;padding:6px">評価項目</th><th style="width:155px;padding:6px">評価</th><th style="padding:6px">具体的な強み・エピソード</th><th style="width:36px;padding:6px">削除</th>'+
+        '</tr></thead><tbody id="ev-skill-tb">'+_renderEvalSkillRowsHTML()+'</tbody></table></div>'+
+      '</div>'+
+
+      // ④ 注意点・疲れや不調のサイン
+      '<div style="'+cardStyle+'">'+
+        '<div style="'+secHdStyle+'"><span>⚠️ 注意点・疲れや不調のサイン</span></div>'+
+        '<div class="field" style="margin-bottom:0"><label>負荷がかかりやすい場面・サイン・ご本人の対処法</label><textarea id="ev-caution" rows="3" style="width:100%;line-height:1.6" placeholder="疲れが出やすい時間帯や環境、不調のサイン、効果的な休憩・切り替え方法など">'+esc(s.cautionText||'')+'</textarea></div>'+
+      '</div>'+
+
+      // ⑤ 効果的だった配慮・職場へのお願い
+      '<div style="'+cardStyle+'">'+
+        '<div style="'+secHdStyle+'"><span>🤝 効果的だった対応策・職場でお願いしたい配慮</span></div>'+
+        '<div class="field"><label>事業所内で効果的だった声かけ・環境調整・合理的配慮</label><textarea id="ev-accomm" rows="3" style="width:100%;line-height:1.6" placeholder="手順書の提示、指示の出し方、作業ペース配分など、新しい職場でも役立つ配慮事項">'+esc(s.accommodationsText||'')+'</textarea></div>'+
+        '<div class="field" style="margin-bottom:0"><label>💬 ご本人が職場へ伝えるときのフレーズ例</label><textarea id="ev-selfadv" rows="3" style="width:100%;line-height:1.6" placeholder="例：「一度に複数の指示があると混乱しやすいため、メモを取らせていただけると助かります。」">'+esc(s.selfAdvocacyText||'')+'</textarea></div>'+
+      '</div>'+
+
+      // ⑥ 総合評価・事業所からの応援メッセージ
+      '<div style="'+cardStyle+'">'+
+        '<div style="'+secHdStyle+'"><span>🌸 総合評価・事業所からのメッセージ</span></div>'+
+        '<div class="field" style="margin-bottom:0"><label>これまでの振り返りと新しい職場に向けた応援メッセージ</label><textarea id="ev-overall" rows="4" style="width:100%;line-height:1.6" placeholder="これまでの努力や成長、一般就労に向けた温かい応援メッセージ">'+esc(s.overallText||'')+'</textarea></div>'+
+      '</div>'+
+
+      '<div class="btns" style="border-top:1px solid #eee;padding-top:12px;margin-top:8px;justify-content:space-between">'+
+        '<div>'+(isEdit?'<button type="button" class="bg" onclick="printEvalSheet(\''+esc(userId)+'\',\''+esc(s.id)+'\')" style="font-size:12px">🖨️ A4印刷 / PDF</button>':'')+'</div>'+
+        '<div style="display:flex;gap:8px">'+
+          '<button type="button" class="bg" onclick="closeModal(\'eval-modal\')">キャンセル</button>'+
+          '<button type="button" class="bp" onclick="saveEvalSheet(\''+esc(userId)+'\',\''+esc(s.id||'')+'\')">💾 保存する</button>'+
+        '</div>'+
+      '</div>'+
+    '</div></div>';
+}
+
+async function generateEvalSheetAI(userId){
+  var btn = document.getElementById('btn-ev-ai-gen');
+  var u = S.users.find(function(x){ return x.id === userId; }) || window._ueCurrentData || {};
+  var targetJob = document.getElementById('ev-job') ? document.getElementById('ev-job').value.trim() : '';
+  var purpose = document.getElementById('ev-purpose') ? document.getElementById('ev-purpose').value : '一般就労引き継ぎ';
+  var aiMemo = document.getElementById('ev-ai-memo') ? document.getElementById('ev-ai-memo').value.trim() : '';
+
+  if(btn){ btn.disabled = true; btn.innerHTML = '⏳ Porteの記録を集計・AI文章作成中...'; }
+  try{
+    var results = await Promise.all([
+      gas('getAttendance').catch(function(){ return []; }),
+      gas('getDaily').catch(function(){ return []; })
+    ]);
+    var allAtt = (results[0] || []).filter(function(a){ return String(a.userId) === String(userId); });
+    var allDaily = (results[1] || []).filter(function(d){ return String(d.userId) === String(userId); });
+    allAtt.sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); });
+    allDaily.sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); });
+
+    // 集計（直近90日＋全体）
+    var recentAtt = allAtt.slice(0, 60);
+    var presentCnt = 0, absentCnt = 0, lateEarlyCnt = 0, totalMin = 0, durCnt = 0;
+    var workTypeCounts = {};
+    recentAtt.forEach(function(a){
+      if(a.status === '出席' || a.status === '遅刻' || a.status === '早退'){
+        presentCnt++;
+        if(a.status === '遅刻' || a.status === '早退') lateEarlyCnt++;
+        if(a.startTime && a.endTime){
+          var sp = String(a.startTime).split(':'), ep = String(a.endTime).split(':');
+          var mins = (Number(ep[0])*60+Number(ep[1]||0)) - (Number(sp[0])*60+Number(sp[1]||0)) - (Number(a.breakMin)||0);
+          if(mins > 0 && mins < 720){ totalMin += mins; durCnt++; }
+        }
+      } else if(a.status === '欠席' || a.status === '体調不良' || a.status === '通院'){
+        absentCnt++;
+      }
+      if(a.workTypeId){
+        var wt = (S.workTypes||[]).find(function(w){ return String(w.id) === String(a.workTypeId); });
+        var wName = wt ? wt.name : '';
+        if(wName) workTypeCounts[wName] = (workTypeCounts[wName]||0) + 1;
+      }
+    });
+    var denom = presentCnt + absentCnt;
+    var attRate = denom > 0 ? Math.round((presentCnt / denom) * 100) : null;
+    var avgHours = durCnt > 0 ? (totalMin / durCnt / 60).toFixed(1) : null;
+    var topWorks = Object.keys(workTypeCounts).sort(function(a,b){ return workTypeCounts[b] - workTypeCounts[a]; }).slice(0,3);
+
+    var recentDaily = allDaily.slice(0, 30);
+    var dailySnippets = recentDaily.map(function(d){
+      var cText = cleanNotesText(d.content || '');
+      var nText = cleanNotesText(d.notes || '');
+      return (d.date||'') + (d.mood ? ' [体調:'+d.mood+']' : '') + ' ' + cText + (nText ? ' / 備考:'+nText : '');
+    }).filter(function(x){ return x.trim().length > 10; });
+
+    var summaryBadge = denom > 0
+      ? ('直近実績: 出席' + presentCnt + '日 / 出席率' + attRate + '%' + (avgHours ? ' / 平均' + avgHours + '時間' : ''))
+      : '出欠記録: 集計対象なし（プロフィール・メモから生成）';
+
+    var statsObj = {
+      presentCnt: presentCnt, absentCnt: absentCnt, lateEarlyCnt: lateEarlyCnt,
+      attRate: attRate, avgHours: avgHours, topWorks: topWorks,
+      dailySnippets: dailySnippets, summaryBadge: summaryBadge,
+      user: u, targetJob: targetJob, purpose: purpose, aiMemo: aiMemo
+    };
+
+    var apiKey = localStorage.getItem('porte_gemini_api_key') || '';
+    var aiRes = null;
+    if(apiKey){
+      try{
+        aiRes = await _callGeminiForEvalSheet(apiKey, statsObj);
+      }catch(err){
+        console.warn('Gemini API eval sheet failed, falling back to local AI:', err);
+      }
+    }
+    if(!aiRes){
+      aiRes = _generateEvalSheetLocalAI(statsObj);
+    }
+
+    if(aiRes){
+      if(document.getElementById('ev-att-summary')) document.getElementById('ev-att-summary').value = summaryBadge;
+      if(document.getElementById('ev-att-badge')) document.getElementById('ev-att-badge').textContent = summaryBadge;
+      if(document.getElementById('ev-rhythm') && aiRes.rhythmText) document.getElementById('ev-rhythm').value = aiRes.rhythmText;
+      if(Array.isArray(aiRes.skills) && aiRes.skills.length > 0){
+        _evalSkillRows = aiRes.skills;
+        _refreshEvalSkillTable();
+      }
+      if(document.getElementById('ev-caution') && aiRes.cautionText) document.getElementById('ev-caution').value = aiRes.cautionText;
+      if(document.getElementById('ev-accomm') && aiRes.accommodationsText) document.getElementById('ev-accomm').value = aiRes.accommodationsText;
+      if(document.getElementById('ev-selfadv') && aiRes.selfAdvocacyText) document.getElementById('ev-selfadv').value = aiRes.selfAdvocacyText;
+      if(document.getElementById('ev-overall') && aiRes.overallText) document.getElementById('ev-overall').value = aiRes.overallText;
+      toast('✨ AI自動下書きを作成しました！内容を確認して必要に応じて微調整してください。');
+    }
+  }catch(e){
+    await cAlert('AI下書き生成中にエラーが発生しました: ' + e);
+  }finally{
+    if(btn){ btn.disabled = false; btn.innerHTML = '✨ AIで全項目を自動下書き'; }
+  }
+}
+
+async function _callGeminiForEvalSheet(apiKey, st){
+  var facName = (S.settings && S.settings.facilityName) ? S.settings.facilityName : 'ひとつぎ豊中小曽根';
+  var prompt =
+    'あなたは就労継続支援B型事業所（' + facName + '）の経験豊富なサービス管理責任者です。\n' +
+    '一般就労へ移行される（または振り返りを行う）利用者様ご本人にお渡しし、新しい職場でも自己説明や合理的配慮の相談に活用できる「評価・引き継ぎシート（ナビゲーションブック）」の文章を作成してください。\n' +
+    'ご本人が読んで自信を持てる温かく丁寧な敬語表現にしつつ、職場の担当者が見ても具体的で分かりやすい内容にしてください。\n\n' +
+    '【対象者情報】\n' +
+    '・氏名: ' + (st.user.name || '') + ' 様\n' +
+    '・シート種別: ' + st.purpose + '\n' +
+    (st.targetJob ? '・就職先・希望職種: ' + st.targetJob + '\n' : '') +
+    (st.user.disability ? '・障害種別: ' + st.user.disability + '\n' : '') +
+    '・出欠集計: ' + st.summaryBadge + '\n' +
+    (st.topWorks.length ? '・主な担当作業: ' + st.topWorks.join('、') + '\n' : '') +
+    (st.aiMemo ? '・担当スタッフからの重点メモ: ' + st.aiMemo + '\n' : '') +
+    (st.dailySnippets.length ? '・直近の日報記録（抜粋）:\n' + st.dailySnippets.slice(0, 20).join('\n') + '\n' : '') +
+    '\n【出力JSONフォーマット（厳守・マークダウン装飾なし）】\n' +
+    '{\n' +
+    '  "rhythmText": "通所ペース・生活リズム・作業体力に関する具体的な所見（120〜180文字）",\n' +
+    '  "skills": [\n' +
+    '    {"item": "作業の正確性・丁寧さ", "rank": "◎ 非常に良好", "detail": "具体的な強み・エピソード（60〜100文字）"},\n' +
+    '    {"item": "作業スピード・持続力", "rank": "○ 良好", "detail": "具体的な強み・エピソード（60〜100文字）"},\n' +
+    '    {"item": "報連相・指示の理解", "rank": "○ 良好", "detail": "具体的な強み・エピソード（60〜100文字）"},\n' +
+    '    {"item": "対人関係・コミュニケーション", "rank": "○ 良好", "detail": "具体的な強み・エピソード（60〜100文字）"},\n' +
+    '    {"item": "生活リズム・体調自己管理", "rank": "○ 良好", "detail": "具体的な強み・エピソード（60〜100文字）"}\n' +
+    '  ],\n' +
+    '  "cautionText": "疲れや不調のサイン、負荷がかかりやすい場面、効果的なセルフケア方法（120〜180文字）",\n' +
+    '  "accommodationsText": "事業所内で効果的だった対応策・新しい職場でお願いしたい合理的配慮（箇条書き3点程度）",\n' +
+    '  "selfAdvocacyText": "ご本人が職場へ自分の特性や配慮を伝えるときの具体的なフレーズ例（2〜3例）",\n' +
+    '  "overallText": "これまでの努力の振り返りと、新しい職場に向けた温かい応援メッセージ（160〜240文字）"\n' +
+    '}\n' +
+    '※rankは必ず「◎ 非常に良好」「○ 良好」「△ 配慮・サポートありで可能」「― 評価対象外」のいずれかを使用してください。';
+
+  var models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  var lastErr = null;
+  for(var i = 0; i < models.length; i++){
+    try{
+      var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey);
+      var res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+      if(!res.ok){ lastErr = new Error('HTTP ' + res.status); continue; }
+      var data = await res.json();
+      var txt = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] ? data.candidates[0].content.parts[0].text : '';
+      if(!txt) continue;
+      var cleaned = txt.replace(/^```json\s*/i, '').replace(/```$/,'').trim();
+      var parsed = JSON.parse(cleaned);
+      if(parsed && parsed.overallText) return parsed;
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('Gemini API unavailable');
+}
+
+function _generateEvalSheetLocalAI(st){
+  var name = (st.user && st.user.name) ? (st.user.name + '様') : 'ご利用者様';
+  var allText = (st.dailySnippets.join(' ') + ' ' + (st.aiMemo || '') + ' ' + (st.user.notes || '')).trim();
+  var workPhrase = st.topWorks.length > 0 ? ('主に「' + st.topWorks.join('・') + '」などの作業を中心に') : '事業所内での日々の作業を通じて';
+  var jobPhrase = st.targetJob ? ('新しい職場（' + st.targetJob + '）') : '新しい職場';
+
+  var isAccurate = /丁寧|正確|細か|きれい|綺麗|確実|ミス.*少|チェック|確認/.test(allText);
+  var isFast = /集中|スムーズ|早い|速い|持続|テキパキ|黙々|ペース/.test(allText);
+  var isGoodComm = /笑顔|挨拶|報告|相談|質問|会話|協力|明るい|穏やか/.test(allText);
+  var hasFatigue = /疲れ|疲労|眠|体調|頭痛|休憩|不安|緊張|しんどい/.test(allText);
+
+  var rhythmText = '';
+  if(st.attRate !== null){
+    rhythmText = name + 'は直近の通所実績において、出席率' + st.attRate + '%（出席' + st.presentCnt + '日）' +
+      (st.avgHours ? '・1日平均約' + st.avgHours + '時間' : '') + 'のペースで継続して取り組まれてきました。' +
+      (st.attRate >= 85
+        ? '生活リズムが安定しており、決まった時間に出勤して作業を継続する基礎体力が十分に備わっています。'
+        : '体調に合わせて無理のないペース調整を意識されており、事前に連絡・相談しながら通所リズムを維持されています。');
+  } else {
+    rhythmText = name + 'は日々の通所を通じて、決まったスケジュールに沿って行動する生活リズムと作業体力を着実に培ってこられました。体調面を確認しながら安定したペースで取り組むことができます。';
+  }
+  if(st.aiMemo){
+    rhythmText += '（補足：' + st.aiMemo + '）';
+  }
+
+  var skills = [
+    {
+      item: '作業の正確性・丁寧さ',
+      rank: isAccurate ? '◎ 非常に良好' : '○ 良好',
+      detail: workPhrase + '、一つひとつの工程を丁寧に確認しながら正確に仕上げる力があります。手順が明確な業務では特に安定した品質を保つことができます。'
+    },
+    {
+      item: '作業スピード・持続力',
+      rank: isFast ? '◎ 非常に良好' : '○ 良好',
+      detail: '自分のペースを保ちながら集中して作業を継続する力があります。業務に慣れていくことで着実に作業効率を高めていくことができます。'
+    },
+    {
+      item: '報連相・指示の理解',
+      rank: isGoodComm ? '◎ 非常に良好' : '○ 良好',
+      detail: '作業開始時の説明をしっかり聞き、不明点や確認事項がある際にはスタッフへ声をかけて確認する姿勢が見られます。'
+    },
+    {
+      item: '対人関係・コミュニケーション',
+      rank: isGoodComm ? '◎ 非常に良好' : '○ 良好',
+      detail: '周囲のスタッフや利用者様とも落ち着いた関係性を築くことができ、挨拶や必要なやり取りを丁寧に行うことができます。'
+    },
+    {
+      item: '生活リズム・体調自己管理',
+      rank: (st.attRate !== null && st.attRate >= 85) ? '◎ 非常に良好' : '○ 良好',
+      detail: (st.attRate !== null ? '出席率' + st.attRate + '%と安定した通所を維持されており、' : '') + '日々の体調や疲労度を意識しながら無理なく継続しようとする意識が高いです。'
+    }
+  ];
+
+  var cautionText = hasFatigue
+    ? '新しい環境や慣れない作業が続く場面、また疲労が蓄積した時間帯には、集中力の低下や緊張・体調の揺らぎが出やすくなることがあります。無理をして抱え込む前に、こまめな水分補給や深呼吸・短時間の休憩をはさむことで、落ち着いてペースを取り戻すことができます。'
+    : '就職直後は新しい環境や人間関係への緊張から、ご本人が気づかないうちに疲労が溜まりやすくなります。「少し疲れたな」と感じた段階で早めに休息を取り、休日はしっかり心身を休めるリズムを保つことが安定就労のポイントです。';
+
+  var accommodationsText =
+    '・新しい業務や手順を覚える際は、口頭だけでなくメモを取れる時間や簡単な手順表があると安心して取り組めます。\n' +
+    '・指示は「優先順位」や「終わりの目安」を具体的に伝えていただくと、迷わず正確に力を発揮できます。\n' +
+    '・就職後しばらくの間は、短い時間でも定期的に「困っていることはないか」と声をかけていただけると、早めの相談・定着につながります。';
+
+  var selfAdvocacyText =
+    '・「初めて行う作業は、手順をメモに書き留めてから進めてもよろしいでしょうか。」\n' +
+    '・「複数の作業が重なったときは、どちらを優先すべきか確認させていただけると助かります。」\n' +
+    '・「少し疲れを感じた際に、数分ほど切り替えの時間をいただくとその後の作業も集中して取り組めます。」';
+
+  var overallText =
+    name + 'はこれまで当事業所での日々の取り組みを通じて、' + workPhrase + '着実にスキルと自信を積み重ねてこられました。' +
+    'ご自身のペースを大切にしながら誠実に業務へ向き合う姿勢は、' + jobPhrase + 'でも必ず大きな強みになります。' +
+    '新しい環境では慣れるまで緊張されることもあるかと思いますが、無理をしすぎずご自身の強みと工夫を活かして一歩ずつ進んでください。スタッフ一同、これからのご活躍を心より応援しております。';
+
+  return {
+    rhythmText: rhythmText,
+    skills: skills,
+    cautionText: cautionText,
+    accommodationsText: accommodationsText,
+    selfAdvocacyText: selfAdvocacyText,
+    overallText: overallText
+  };
+}
+
+async function saveEvalSheet(userId, sheetId){
+  if(!lockUI()) return;
+  try{
+    var createdDate = document.getElementById('ev-date') ? document.getElementById('ev-date').value : today();
+    if(!createdDate){ unlockUI(); await cAlert('作成日を入力してください'); return; }
+    var sheet = {
+      id: sheetId || ('ev_' + Date.now()),
+      userId: userId,
+      createdDate: createdDate,
+      author: document.getElementById('ev-author') ? document.getElementById('ev-author').value.trim() : '',
+      purpose: document.getElementById('ev-purpose') ? document.getElementById('ev-purpose').value : '一般就労引き継ぎ',
+      targetJob: document.getElementById('ev-job') ? document.getElementById('ev-job').value.trim() : '',
+      periodText: document.getElementById('ev-period') ? document.getElementById('ev-period').value.trim() : '',
+      aiMemo: document.getElementById('ev-ai-memo') ? document.getElementById('ev-ai-memo').value.trim() : '',
+      attSummary: document.getElementById('ev-att-summary') ? document.getElementById('ev-att-summary').value.trim() : '',
+      rhythmText: document.getElementById('ev-rhythm') ? document.getElementById('ev-rhythm').value.trim() : '',
+      skills: _evalSkillRows.filter(function(r){ return (r.item||'').trim() || (r.detail||'').trim(); }),
+      cautionText: document.getElementById('ev-caution') ? document.getElementById('ev-caution').value.trim() : '',
+      accommodationsText: document.getElementById('ev-accomm') ? document.getElementById('ev-accomm').value.trim() : '',
+      selfAdvocacyText: document.getElementById('ev-selfadv') ? document.getElementById('ev-selfadv').value.trim() : '',
+      overallText: document.getElementById('ev-overall') ? document.getElementById('ev-overall').value.trim() : '',
+      updatedAt: new Date().toISOString()
+    };
+    var list = (_evalSheetsCache[userId] || _readEvalSheetsFromSettings(userId)).slice();
+    var idx = list.findIndex(function(x){ return x.id === sheet.id; });
+    if(idx >= 0) list[idx] = sheet;
+    else list.unshift(sheet);
+
+    await gas('updateSetting', _getEvalSettingKey(userId), JSON.stringify(list));
+    S.settings = await gas('getSettings');
+    _evalSheetsCache[userId] = list;
+    closeModal('eval-modal');
+    renderEvalSheetsArea(userId);
+    toast('✅ 評価・引き継ぎシートを保存しました');
+  }catch(e){
+    await cAlert('保存に失敗しました: ' + e);
+  }finally{
+    unlockUI();
+  }
+}
+
+async function deleteEvalSheet(userId, sheetId){
+  if(!await cConfirm('この評価・引き継ぎシートを削除しますか？')) return;
+  if(!lockUI()) return;
+  try{
+    var list = (_evalSheetsCache[userId] || _readEvalSheetsFromSettings(userId)).filter(function(x){ return x.id !== sheetId; });
+    await gas('updateSetting', _getEvalSettingKey(userId), JSON.stringify(list));
+    S.settings = await gas('getSettings');
+    _evalSheetsCache[userId] = list;
+    renderEvalSheetsArea(userId);
+    toast('削除しました');
+  }catch(e){
+    await cAlert('削除に失敗しました: ' + e);
+  }finally{
+    unlockUI();
+  }
+}
+
+function printEvalSheet(userId, sheetId){
+  var u = S.users.find(function(x){ return x.id === userId; }) || window._ueCurrentData || {};
+  var list = _evalSheetsCache[userId] || _readEvalSheetsFromSettings(userId);
+  var s = list.find(function(x){ return x.id === sheetId; });
+  if(!s){ cAlert('シートが見つかりません。先に保存してください。'); return; }
+  var facType = (S.settings && S.settings.facilityType) ? S.settings.facilityType : '就労継続支援B型';
+  var facName = (S.settings && S.settings.facilityName) ? S.settings.facilityName : 'ひとつぎ豊中小曽根';
+  var nl = function(t){ return esc(t || '').replace(/\n/g, '<br>'); };
+
+  var skillRows = (s.skills || []).map(function(sk){
+    return '<tr><td style="font-weight:700;width:24%;background:#faf8f5">'+esc(sk.item)+'</td><td style="width:18%;text-align:center;font-weight:700;color:#2e5a3c">'+esc(sk.rank)+'</td><td style="line-height:1.55">'+nl(sk.detail)+'</td></tr>';
+  }).join('');
+
+  var html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>評価・引き継ぎシート（'+esc(u.name||'')+'様）</title>'+
+    '<style>'+
+      '@page{size:A4;margin:12mm 14mm;}'+
+      'body{font-family:"Yu Gothic","Meiryo",sans-serif;color:#222;font-size:11px;line-height:1.6;margin:0;padding:16px;background:#fff}'+
+      '.no-print{display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px}'+
+      '.no-print button{padding:7px 16px;border-radius:6px;border:none;cursor:pointer;font-weight:700;font-size:12px}'+
+      '.sheet{max-width:780px;margin:0 auto}'+
+      '.hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #2e5a3c;padding-bottom:8px;margin-bottom:12px}'+
+      '.title{font-size:18px;font-weight:800;color:#2e5a3c;letter-spacing:.04em}'+
+      '.sub{font-size:10.5px;color:#555}'+
+      '.meta{width:100%;border-collapse:collapse;margin-bottom:12px}'+
+      '.meta th,.meta td{border:1px solid #bbb;padding:5px 8px;font-size:11px}'+
+      '.meta th{background:#f2f6f3;text-align:left;width:15%;color:#2e5a3c}'+
+      '.sec{margin-bottom:11px;break-inside:avoid}'+
+      '.sec-t{font-size:12px;font-weight:800;color:#2e5a3c;background:#eef4f0;border-left:4px solid #2e5a3c;padding:4px 8px;margin-bottom:6px}'+
+      '.box{border:1px solid #ccc;border-radius:4px;padding:8px 10px;background:#fff;min-height:28px}'+
+      '.sk-tbl{width:100%;border-collapse:collapse}'+
+      '.sk-tbl th,.sk-tbl td{border:1px solid #bbb;padding:5px 8px;font-size:10.5px;vertical-align:top}'+
+      '.sk-tbl th{background:#f2f6f3;color:#2e5a3c}'+
+      '.ftr{margin-top:14px;text-align:right;font-size:10.5px;color:#555;border-top:1px solid #ddd;padding-top:6px}'+
+      '@media print{body{padding:0}.no-print{display:none!important}}'+
+    '</style></head><body>'+
+    '<div class="no-print"><button onclick="window.print()" style="background:#2e5a3c;color:#fff">🖨️ 印刷 / PDFとして保存</button><button onclick="window.close()" style="background:#eee;color:#333">閉じる</button></div>'+
+    '<div class="sheet">'+
+      '<div class="hdr"><div><div class="title">就労準備・引き継ぎ評価シート</div><div class="sub">ナビゲーションブック（'+esc(s.purpose||'一般就労引き継ぎ')+'）</div></div><div class="sub" style="text-align:right">作成日：'+esc(s.createdDate?fmtDate(s.createdDate):'')+'<br>'+esc(facType)+' '+esc(facName)+'</div></div>'+
+      '<table class="meta"><tr><th>お名前</th><td style="font-size:13px;font-weight:800">'+esc(u.name||'')+' 様</td><th>利用期間</th><td>'+esc(s.periodText||'-')+'</td></tr>'+
+      '<tr><th>就職先・職種</th><td>'+esc(s.targetJob||'-')+'</td><th>作成担当</th><td>'+esc(s.author||'-')+'</td></tr></table>'+
+      '<div class="sec"><div class="sec-t">1. 通所・生活リズム・作業体力'+(s.attSummary?' <span style="font-weight:400;font-size:10px;color:#555">（'+esc(s.attSummary)+'）</span>':'')+'</div><div class="box">'+nl(s.rhythmText)+'</div></div>'+
+      '<div class="sec"><div class="sec-t">2. 強み・作業スキル評価</div><table class="sk-tbl"><thead><tr><th>評価項目</th><th>評価</th><th>具体的な強み・エピソード</th></tr></thead><tbody>'+skillRows+'</tbody></table></div>'+
+      '<div class="sec"><div class="sec-t">3. 注意点・疲れや不調のサインとセルフケア</div><div class="box">'+nl(s.cautionText)+'</div></div>'+
+      '<div class="sec"><div class="sec-t">4. 効果的だった対応策・職場でお願いしたい配慮</div><div class="box">'+nl(s.accommodationsText)+'</div></div>'+
+      (s.selfAdvocacyText ? '<div class="sec"><div class="sec-t">5. 職場へ伝えるときのフレーズ例（ご本人用メモ）</div><div class="box" style="background:#fafcf9">'+nl(s.selfAdvocacyText)+'</div></div>' : '')+
+      '<div class="sec"><div class="sec-t">'+(s.selfAdvocacyText?'6. ':'5. ')+'総合評価・事業所からのメッセージ</div><div class="box">'+nl(s.overallText)+'</div></div>'+
+      '<div class="ftr">'+esc(facType)+' '+esc(facName)+' ／ 担当：'+esc(s.author||'-')+'</div>'+
+    '</div></body></html>';
+
+  var w = window.open('', '_blank', 'width=900,height=1000');
+  if(w){ w.document.open(); w.document.write(html); w.document.close(); }
+  else { cAlert('ポップアップがブロックされました。ブラウザの設定でポップアップを許可してください。'); }
 }
 
 // ═══ アセスメント ═══
