@@ -675,6 +675,75 @@ async function gas(fn) {
       }
       if (_found) { a1.id = _found.id; return _update('シフト', a1); }
       a1.id = _genId('sh'); return _add('シフト', a1);
+    case 'saveShiftCellsBulk': {
+      var _items = Array.isArray(a1) ? a1 : [];
+      if (_items.length === 0) return { saved: 0 };
+      // 重複キーは後勝ちで正規化
+      var _dedupMap = {};
+      var _ymSet = {};
+      _items.forEach(function (it) {
+        if (!it || !it.staffId || !it.date) return;
+        _dedupMap[it.staffId + '|' + it.date] = it;
+        _ymSet[String(it.date).slice(0, 7)] = true;
+      });
+      var _yms = Object.keys(_ymSet);
+      var _exArrays = await Promise.all(_yms.map(function (ym) { return _getLike('シフト', 'date', ym); }));
+      var _exMap = {};
+      _exArrays.forEach(function (arr) {
+        (arr || []).forEach(function (r) {
+          if (r && r.staffId && r.date) _exMap[r.staffId + '|' + r.date] = r;
+        });
+      });
+      var _toDelIds = [];
+      var _toUpd = [];
+      var _toIns = [];
+      var _baseTs = Date.now();
+      var _seq = 0;
+      Object.keys(_dedupMap).forEach(function (k) {
+        var it = _dedupMap[k];
+        var ex = _exMap[k];
+        if (it.pattern === '') {
+          if (ex && ex.id) _toDelIds.push(ex.id);
+        } else if (ex && ex.id) {
+          if (ex.pattern !== it.pattern) {
+            _toUpd.push({ id: ex.id, staffId: it.staffId, date: it.date, pattern: it.pattern });
+          }
+        } else {
+          _seq++;
+          _toIns.push({ id: 'sh_' + _baseTs + '_' + _seq + '_' + Math.random().toString(36).slice(2, 6), staffId: it.staffId, date: it.date, pattern: it.pattern });
+        }
+      });
+      var _ops = [];
+      for (var di = 0; di < _toDelIds.length; di += 100) {
+        (function (chunk) {
+          _ops.push((async function () {
+            var dr = await supabase.from('シフト').delete().in('id', chunk);
+            if (dr.error) _throwErr(dr.error);
+          })());
+        })(_toDelIds.slice(di, di + 100));
+      }
+      for (var ii = 0; ii < _toIns.length; ii += 100) {
+        (function (chunk) {
+          _ops.push((async function () {
+            var ir = await supabase.from('シフト').insert(chunk);
+            if (ir.error) _throwErr(ir.error);
+          })());
+        })(_toIns.slice(ii, ii + 100));
+      }
+      for (var ui = 0; ui < _toUpd.length; ui += 100) {
+        (function (chunk) {
+          _ops.push((async function () {
+            var ur = await supabase.from('シフト').upsert(chunk, { onConflict: 'id' });
+            if (ur.error) {
+              // upsert非対応環境向けフォールバック（並列UPDATE）
+              await Promise.all(chunk.map(function (row) { return _update('シフト', row); }));
+            }
+          })());
+        })(_toUpd.slice(ui, ui + 100));
+      }
+      await Promise.all(_ops);
+      return { saved: _toIns.length + _toUpd.length + _toDelIds.length };
+    }
     case 'addRouteRecord': a1.id = _genId('rt'); a1.createdAt = new Date().toISOString(); return _add('送迎ルート', a1);
     case 'updateRouteRecord': return _update('送迎ルート', a1);
     case 'deleteRouteRecord': return _del('送迎ルート', a1);

@@ -18073,8 +18073,8 @@ async function execBulkDow(){
         }
       }
     });
+    if(saves.length>0) await gas('saveShiftCellsBulk',saves);
     for(var i=0;i<saves.length;i++){
-      await gas('saveShiftCell',saves[i]);
       if(!_shiftData[saves[i].staffId])_shiftData[saves[i].staffId]={};
       if(saves[i].pattern===''){delete _shiftData[saves[i].staffId][saves[i].date];}
       else{_shiftData[saves[i].staffId][saves[i].date]=saves[i].pattern;}
@@ -18123,8 +18123,8 @@ async function execBulkStaff(){
       }
       cur.setDate(cur.getDate()+1);
     }
+    if(saves.length>0) await gas('saveShiftCellsBulk',saves);
     for(var i=0;i<saves.length;i++){
-      await gas('saveShiftCell',saves[i]);
       if(!_shiftData[saves[i].staffId])_shiftData[saves[i].staffId]={};
       if(saves[i].pattern===''){delete _shiftData[saves[i].staffId][saves[i].date];}
       else{_shiftData[saves[i].staffId][saves[i].date]=saves[i].pattern;}
@@ -18179,8 +18179,8 @@ async function copyPrevMonthShift(){
       });
     }
 
+    if(saves.length>0) await gas('saveShiftCellsBulk',saves);
     for(var i=0;i<saves.length;i++){
-      await gas('saveShiftCell',saves[i]);
       if(!_shiftData[saves[i].staffId])_shiftData[saves[i].staffId]={};
       _shiftData[saves[i].staffId][saves[i].date]=saves[i].pattern;
     }
