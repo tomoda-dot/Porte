@@ -46,15 +46,28 @@
     return sortStaffList(active);
   }
 
-  function savePorteSession(staffObj) {
+  var IDLE_LIMIT_MS = 2 * 60 * 60 * 1000; // 2時間
+
+  function savePorteSession(staffObj, explicitKeep) {
     if (!staffObj) return;
     var keepEl = document.getElementById('chk-keep-login');
     var keep = false;
     try {
-      keep = keepEl ? !!keepEl.checked : (localStorage.getItem('porte_keep_login') === '1');
+      if (typeof explicitKeep === 'boolean') {
+        keep = explicitKeep;
+      } else if (keepEl) {
+        keep = !!keepEl.checked;
+      } else {
+        keep = false;
+      }
       localStorage.setItem('porte_keep_login', keep ? '1' : '0');
     } catch (e) { }
-    var payload = JSON.stringify(staffObj);
+    var enriched = {};
+    Object.keys(staffObj).forEach(function (k) { enriched[k] = staffObj[k]; });
+    enriched.keepLogin = !!keep;
+    enriched.loginDate = getTodayStr();
+    enriched.lastActiveAt = Date.now();
+    var payload = JSON.stringify(enriched);
     try {
       sessionStorage.setItem('porte_session', payload);
       sessionStorage.setItem('tb_me', payload);
@@ -65,15 +78,49 @@
     } catch (e) { }
   }
 
+  function isSessionObjectExpired(obj) {
+    if (!obj) return true;
+    if (obj.keepLogin === true) return false;
+    var td = getTodayStr();
+    if (obj.loginDate && obj.loginDate !== td) return true;
+    if (obj.lastActiveAt && (Date.now() - Number(obj.lastActiveAt)) > IDLE_LIMIT_MS) return true;
+    return false;
+  }
+
   function loadPorteSession() {
     try {
-      var s = sessionStorage.getItem('porte_session') ||
-              localStorage.getItem('porte_session') ||
-              sessionStorage.getItem('tb_me');
-      return s ? JSON.parse(s) : null;
+      var fromSession = sessionStorage.getItem('porte_session') || sessionStorage.getItem('tb_me');
+      var fromLocal = localStorage.getItem('porte_session');
+      var raw = fromSession || fromLocal;
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj) return null;
+      if (isSessionObjectExpired(obj)) {
+        clearPorteSession();
+        return null;
+      }
+      return obj;
     } catch (e) {
       return null;
     }
+  }
+
+  var _lastTouchTs = 0;
+  function touchPorteSession() {
+    var now = Date.now();
+    if (now - _lastTouchTs < 60000) return;
+    _lastTouchTs = now;
+    try {
+      var raw = sessionStorage.getItem('porte_session');
+      if (!raw) return;
+      var obj = JSON.parse(raw);
+      if (!obj || obj.keepLogin === true) return;
+      if (isSessionObjectExpired(obj)) return;
+      obj.lastActiveAt = now;
+      var payload = JSON.stringify(obj);
+      sessionStorage.setItem('porte_session', payload);
+      if (sessionStorage.getItem('tb_me')) sessionStorage.setItem('tb_me', payload);
+    } catch (e) { }
   }
 
   function clearPorteSession() {
@@ -82,6 +129,7 @@
       try { sessionStorage.removeItem(keys[i]); } catch (e) { }
     }
     try { localStorage.removeItem('porte_session'); } catch (e) { }
+    try { localStorage.setItem('porte_keep_login', '0'); } catch (e) { }
   }
 
   async function ensureAuth(sbClient) {
@@ -105,6 +153,8 @@
     savePorteSession: savePorteSession,
     loadPorteSession: loadPorteSession,
     clearPorteSession: clearPorteSession,
+    touchPorteSession: touchPorteSession,
+    isSessionObjectExpired: isSessionObjectExpired,
     ensureAuth: ensureAuth
   };
 

@@ -575,9 +575,51 @@ var KANA_GROUPS=[{label:'あ',chars:['あ','い','う','え','お','ア','イ','
 
 // ─── ログイン管理 ───
 var SESSION_KEY='porte_session';
-function getSession(){try{return JSON.parse(sessionStorage.getItem(SESSION_KEY));}catch(e){return null;}}
-function setSession(staff){sessionStorage.setItem(SESSION_KEY,JSON.stringify(staff));}
-function clearSession(){sessionStorage.removeItem(SESSION_KEY);}
+var _loginKeepChecked = false;
+function getSession(){
+  if(window.PorteAuth && typeof PorteAuth.loadPorteSession==='function') return PorteAuth.loadPorteSession();
+  try{return JSON.parse(sessionStorage.getItem(SESSION_KEY));}catch(e){return null;}
+}
+function setSession(staff){
+  if(window.PorteAuth && typeof PorteAuth.savePorteSession==='function'){
+    PorteAuth.savePorteSession(staff, !!_loginKeepChecked);
+    return;
+  }
+  sessionStorage.setItem(SESSION_KEY,JSON.stringify(staff));
+}
+function clearSession(){
+  _loginKeepChecked = false;
+  if(window.PorteAuth && typeof PorteAuth.clearPorteSession==='function'){
+    PorteAuth.clearPorteSession();
+    return;
+  }
+  sessionStorage.removeItem(SESSION_KEY);
+}
+function _checkAutoSessionExpiry(){
+  try{
+    var raw = sessionStorage.getItem(SESSION_KEY);
+    if(!raw) return;
+    var obj = JSON.parse(raw);
+    if(window.PorteAuth && PorteAuth.isSessionObjectExpired(obj)){
+      clearSession();
+      showLogin();
+    }
+  }catch(e){}
+}
+if(typeof document!=='undefined'){
+  ['click','keydown','touchstart'].forEach(function(ev){
+    document.addEventListener(ev, function(){
+      if(window.PorteAuth && typeof PorteAuth.touchPorteSession==='function') PorteAuth.touchPorteSession();
+    }, { passive: true });
+  });
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState==='visible') _checkAutoSessionExpiry();
+  });
+}
+if(typeof window!=='undefined'){
+  window.addEventListener('focus', _checkAutoSessionExpiry);
+  setInterval(_checkAutoSessionExpiry, 60000);
+}
 function getStaffPermMap(){
   try{
     var raw=(typeof S!=='undefined'&&S&&S.settings)?S.settings.staffPermissions:null;
@@ -629,6 +671,7 @@ function showLogin(){
 async function showStaffCardView(){
   _selectedStaffForLogin = null;
   _currentPinInput = '';
+  _loginKeepChecked = false;
   var app = document.getElementById('app');
   app.innerHTML =
     '<div class="login-wrap" style="padding:20px 10px">'+
@@ -644,7 +687,7 @@ async function showStaffCardView(){
     '<a href="javascript:void(0)" onclick="showTraditionalLogin()" style="font-size:12px;color:var(--pri);text-decoration:underline;font-weight:600">🔑 従来のID・パスワードで入力</a>'+
     '</div>'+
     '<label style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;font-size:12px;font-weight:600;color:var(--sub);cursor:pointer">'+
-    '<input type="checkbox" id="chk-keep-login" onchange="try{localStorage.setItem(\'porte_keep_login\',this.checked?\'1\':\'0\')}catch(e){}" style="width:16px;height:16px;accent-color:var(--pri);cursor:pointer">'+
+    '<input type="checkbox" id="chk-keep-login" onchange="_loginKeepChecked=this.checked;try{localStorage.setItem(\'porte_keep_login\',this.checked?\'1\':\'0\')}catch(e){}" style="width:16px;height:16px;accent-color:var(--pri);cursor:pointer">'+
     '<span>📱 ログイン状態を保持する（個人スマホ用）</span>'+
     '</label>'+
     '</div></div>';
