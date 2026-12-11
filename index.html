@@ -9244,10 +9244,7 @@
           '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px dashed #e2d9cd">' +
           '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
           '<span style="font-size:13px;font-weight:700;color:var(--text)">➔ 配分可能額（工賃原資）: <span id="w-distributable-val" style="font-size:15px">-</span></span>' +
-          '<label style="font-size:13px;font-weight:700;cursor:' + (isConfirmed ? 'default' : 'pointer') + ';display:inline-flex;align-items:center;gap:5px;margin-bottom:0">' +
-          '<input type="checkbox" id="w-prorate-toggle" ' + (pCfg.enabled ? 'checked' : '') + disAttr + ' onchange="setWageProrateEnabled(this.checked)">' +
-          '<span>配分可能額超過時に按分配分（原資内調整）</span>' +
-          '</label>' +
+          '<span id="w-prorate-auto-badge" style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:12px;background:#eef4f0;color:#2e5a3c">⚡ 自動按分判定</span>' +
           '</div>' +
           (!isConfirmed
             ? '<button type="button" class="bp" onclick="confirmMonthlyWages()" style="font-size:12px;padding:6px 14px;background:#2e7d32;border-color:#2e7d32;font-weight:700" title="この月の按分後工賃を確定データとして保存し、月次明細・個人別明細・領収書・年度工賃・平均工賃月額へ反映します">✅ この月の工賃を確定</button>'
@@ -9263,6 +9260,9 @@
           '</div>' +
           '</div><div class="tbl-wrap" id="w-tbl">読み込み中...</div></div>';
         loadW();
+        if (!isConfirmed) {
+          syncRevenueFromDagashiSavings(true);
+        }
       }
     }
 
@@ -9308,9 +9308,10 @@
       return cfg;
     }
 
-    async function syncRevenueFromDagashiSavings() {
+    async function syncRevenueFromDagashiSavings(silent) {
       var btn = document.getElementById('btn-sync-dagashi-savings');
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ 取得中...'; }
+      if (btn) { btn.disabled = true; btn.textContent = silent ? '🔄 積立金同期中...' : '⏳ 取得中...'; }
+      var targetYm = wM;
       try {
         var DG_URL = 'https://wkaijkredavfjvfzunte.supabase.co';
         var DG_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndrYWlqa3JlZGF2Zmp2Znp1bnRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA5MTE0NDMsImV4cCI6MjA5NjQ4NzQ0M30.mYqINQgl7t6TtFdzcAdrX08qHZ8RPNjkKJc04QKKi3s';
@@ -9340,37 +9341,40 @@
         (daily || []).forEach(function (r) {
           if (!r || !r.date) return;
           var ym = String(r.date).slice(0, 7);
-          if (ym > wM) return;
+          if (ym > targetYm) return;
           var sales = Number(r.sales_total) || 0;
           var diff = Number(r.diff) || 0;
           if (sales === 0) return;
           var dep = sales + diff;
           balance += dep;
-          if (ym === wM) monthNet += dep;
+          if (ym === targetYm) monthNet += dep;
         });
         (savings || []).forEach(function (r) {
           if (!r || !r.date) return;
           var ym = String(r.date).slice(0, 7);
-          if (ym > wM) return;
+          if (ym > targetYm) return;
           var w = Number(r.withdrawal) || 0;
           balance -= w;
-          if (ym === wM) monthNet -= w;
+          if (ym === targetYm) monthNet -= w;
         });
 
+        if (wM !== targetYm || getConfirmedWageData(targetYm)) return;
         var applied = Math.max(0, Math.round(balance));
         setWageProrateRevenue(applied);
-        try {
-          var cfg = getWageProrateConfig(wM);
-          var mKey = 'wageProrate_' + wM;
-          var val = JSON.stringify({ revenue: applied, reserve: cfg.reserve || 0, enabled: cfg.enabled });
-          await gas('saveSetting', mKey, val);
-          if (S.settings) S.settings[mKey] = val;
-        } catch (e) { }
-        var curRes = (getWageProrateConfig(wM).reserve || 0);
-        var netDist = applied - curRes;
-        toast('🏦 積立金残高 ¥' + applied.toLocaleString() + (curRes > 0 ? (' − 留保 ¥' + curRes.toLocaleString() + ' ＝ 配分可能額 ¥' + Math.max(0, netDist).toLocaleString()) : '') + ' を反映しました！');
+        if (!silent) {
+          try {
+            var cfg = getWageProrateConfig(wM);
+            var mKey = 'wageProrate_' + wM;
+            var val = JSON.stringify({ revenue: applied, reserve: cfg.reserve || 0, enabled: true });
+            await gas('saveSetting', mKey, val);
+            if (S.settings) S.settings[mKey] = val;
+          } catch (e) { }
+          var curRes = (getWageProrateConfig(wM).reserve || 0);
+          var netDist = applied - curRes;
+          toast('🏦 積立金残高 ¥' + applied.toLocaleString() + (curRes > 0 ? (' − 留保 ¥' + curRes.toLocaleString() + ' ＝ 配分可能額 ¥' + Math.max(0, netDist).toLocaleString()) : '') + ' を反映しました！');
+        }
       } catch (e) {
-        await cAlert('売上管理（積立金）の取得に失敗しました: ' + e);
+        if (!silent) await cAlert('売上管理（積立金）の取得に失敗しました: ' + e);
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = '🏦 積立金から取得'; }
       }
@@ -9458,7 +9462,7 @@
       var totalGross = st.totalGross || 0;
       var totalAllocated = st.totalAllocated || totalGross;
       var isOver = (rev > 0 && totalGross > effectiveRev);
-      var isProrating = (cfg.enabled && isOver && totalGross > 0);
+      var isProrating = (isOver && totalGross > 0);
       var msg = fmtMonth(st.ym) + 'の工賃を確定データとして保存しますか？\n\n' +
         '・対象者: ' + st.data.length + '名\n' +
         '・工賃＋手当合計（控除前）: ¥' + totalGross.toLocaleString() + '\n' +
@@ -9798,7 +9802,7 @@
       var netAvail = rev - reserve;
       var effectiveRev = Math.max(0, netAvail);
       var isUnderReserve = (rev > 0 && reserve > 0 && netAvail <= 0);
-      var enabled = !!cfg.enabled;
+      var enabled = confInfo ? (confInfo.conf.prorateEnabled !== false) : true;
 
       var distEl = document.getElementById('w-distributable-val');
       if (distEl) {
@@ -9873,6 +9877,23 @@
       var totalBento = data.reduce(function (s, d) { return s + d.bd; }, 0);
       var totalBentoAll = data.reduce(function (s, d) { return s + d.bc; }, 0);
       var totalCopay = data.reduce(function (s, d) { return s + d.copayDed; }, 0);
+
+      var autoBadgeEl = document.getElementById('w-prorate-auto-badge');
+      if (autoBadgeEl) {
+        if (rev <= 0) {
+          autoBadgeEl.style.background = '#f1f3f5';
+          autoBadgeEl.style.color = '#666';
+          autoBadgeEl.textContent = '⚡ 自動按分判定：待機中（原資未設定）';
+        } else if (isProrating) {
+          autoBadgeEl.style.background = '#ffebee';
+          autoBadgeEl.style.color = '#c62828';
+          autoBadgeEl.textContent = '⚡ 自動按分：ON（按分適用中）';
+        } else {
+          autoBadgeEl.style.background = '#e8f5e9';
+          autoBadgeEl.style.color = '#2e7d32';
+          autoBadgeEl.textContent = '⚡ 自動按分：OFF（範囲内・満額）';
+        }
+      }
 
       // 原資・按分ステータスバー
       var statusEl = document.getElementById('w-prorate-status');
