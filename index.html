@@ -9203,10 +9203,10 @@
       } else {
         var conf = getConfirmedWageData(wM);
         var isConfirmed = !!conf;
-        var pCfg = isConfirmed ? { revenue: conf.revenue || 0, enabled: conf.prorateEnabled !== false } : getWageProrateConfig(wM);
+        var pCfg = isConfirmed ? { revenue: conf.revenue || 0, reserve: conf.reserve || 0, enabled: conf.prorateEnabled !== false } : getWageProrateConfig(wM);
         var disAttr = isConfirmed ? ' disabled' : '';
-        var quickBtns = [50000, 80000, 100000, 150000, 200000, 300000].map(function (v) {
-          return '<button type="button" class="bg" onclick="setWageProrateRevenue(' + v + ')"' + disAttr + ' style="font-size:11px;padding:4px 8px;border-radius:4px' + (isConfirmed ? ';opacity:0.5;cursor:not-allowed' : '') + '">' + (v / 10000) + '万</button>';
+        var reserveQuickBtns = [0, 30000, 50000, 100000].map(function (v) {
+          return '<button type="button" class="bg" onclick="setWageProrateReserve(' + v + ')"' + disAttr + ' style="font-size:11px;padding:4px 8px;border-radius:4px' + (isConfirmed ? ';opacity:0.5;cursor:not-allowed' : '') + '">' + (v === 0 ? '0円' : (v / 10000) + '万') + '</button>';
         }).join('');
         var confDateLabel = (conf && conf.confirmedAt) ? String(conf.confirmedAt).slice(0, 10).replace(/-/g, '/') : '';
         c.innerHTML = '<div class="hd-row"><h2>💰 工賃管理</h2><input type="month" value="' + wM + '" onchange="wM=this.value;renderWages(document.getElementById(\'content\'))"></div>' +
@@ -9221,29 +9221,37 @@
             '<button type="button" class="bg" onclick="unconfirmMonthlyWages()" style="font-size:12px;padding:5px 12px;color:#c62828;border-color:#ef9a9a">🔓 確定解除して再計算</button>' +
             '</div>'
             : '') +
-          '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">' +
-          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-          '<span style="font-weight:700;font-size:13px;color:var(--pri)">💼 生産活動売上（工賃原資）:</span>' +
+          '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:8px">' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+          '<span style="font-weight:700;font-size:13px;color:var(--pri)">🏦 積立金残高（売上）:</span>' +
           '<div style="display:inline-flex;align-items:center;gap:4px">' +
           '<span style="font-weight:700;color:var(--sub)">¥</span>' +
-          '<input type="number" id="w-rev-input" value="' + (pCfg.revenue || '') + '" placeholder="未設定" step="10000" min="0"' + disAttr + ' oninput="setWageProrateRevenue(this.value,true)" style="width:125px;padding:5px 9px;font-size:14px;font-weight:700;border:1.5px solid var(--bdr);border-radius:6px;text-align:right' + (isConfirmed ? ';background:#f5f5f5' : '') + '">' +
+          '<input type="number" id="w-rev-input" value="' + (pCfg.revenue || '') + '" placeholder="未設定" step="1000" min="0"' + disAttr + ' oninput="setWageProrateRevenue(this.value,true)" style="width:115px;padding:5px 8px;font-size:14px;font-weight:700;border:1.5px solid var(--bdr);border-radius:6px;text-align:right' + (isConfirmed ? ';background:#f5f5f5' : '') + '">' +
           '</div>' +
-          '<div style="display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center">' +
-          quickBtns +
+          (!isConfirmed ? '<button type="button" id="btn-sync-dagashi-savings" class="bg" onclick="syncRevenueFromDagashiSavings()" style="font-size:11px;padding:4px 10px;border-radius:4px;color:#0f766e;border-color:#5eead4;background:#f0fdfa;font-weight:700" title="売上管理画面（おかし屋）の積立金残高を自動取得します">🏦 積立金から取得</button>' : '') +
           '<button type="button" class="bg" onclick="setWageProrateRevenue(0)"' + disAttr + ' style="font-size:11px;padding:4px 8px;border-radius:4px;color:var(--sub)' + (isConfirmed ? ';opacity:0.5;cursor:not-allowed' : '') + '">クリア</button>' +
-          (!isConfirmed ? '<button type="button" id="btn-sync-dagashi-savings" class="bg" onclick="syncRevenueFromDagashiSavings()" style="font-size:11px;padding:4px 10px;border-radius:4px;color:#0f766e;border-color:#5eead4;background:#f0fdfa;font-weight:700;margin-left:4px" title="売上管理画面（おかし屋）の積立金残高を自動取得して工賃原資に反映します">🏦 積立金から取得</button>' : '') +
-          (!isConfirmed ? '<button type="button" class="bg" onclick="saveDefaultWageProrateConfig()" style="font-size:11px;padding:4px 10px;border-radius:4px;color:#1565c0;border-color:#90caf9;margin-left:4px" title="この金額を基本（デフォルト）の工賃原資として保存し、今後の月にも自動適用します">📌 基本原資として保存</button>' : '') +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+          '<span style="font-weight:700;font-size:13px;color:#5d4037">🛡️ 留保額（差引）:</span>' +
+          '<div style="display:inline-flex;align-items:center;gap:4px">' +
+          '<span style="font-weight:700;color:var(--sub)">¥</span>' +
+          '<input type="number" id="w-reserve-input" value="' + (pCfg.reserve || '') + '" placeholder="0" step="10000" min="0"' + disAttr + ' oninput="setWageProrateReserve(this.value,true)" style="width:105px;padding:5px 8px;font-size:14px;font-weight:700;border:1.5px solid var(--bdr);border-radius:6px;text-align:right' + (isConfirmed ? ';background:#f5f5f5' : '') + '">' +
+          '</div>' +
+          reserveQuickBtns +
+          (!isConfirmed ? '<button type="button" class="bg" onclick="saveDefaultWageProrateConfig()" style="font-size:11px;padding:4px 10px;border-radius:4px;color:#1565c0;border-color:#90caf9" title="現在の留保額・按分設定を基本設定として保存し、今後の月にも自動適用します">📌 基本設定として保存</button>' : '') +
           '</div>' +
           '</div>' +
-          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+          '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px dashed #e2d9cd">' +
+          '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+          '<span style="font-size:13px;font-weight:700;color:var(--text)">➔ 配分可能額（工賃原資）: <span id="w-distributable-val" style="font-size:15px">-</span></span>' +
           '<label style="font-size:13px;font-weight:700;cursor:' + (isConfirmed ? 'default' : 'pointer') + ';display:inline-flex;align-items:center;gap:5px;margin-bottom:0">' +
           '<input type="checkbox" id="w-prorate-toggle" ' + (pCfg.enabled ? 'checked' : '') + disAttr + ' onchange="setWageProrateEnabled(this.checked)">' +
-          '<span>売上超過時に按分配分（原資内調整）</span>' +
+          '<span>配分可能額超過時に按分配分（原資内調整）</span>' +
           '</label>' +
+          '</div>' +
           (!isConfirmed
             ? '<button type="button" class="bp" onclick="confirmMonthlyWages()" style="font-size:12px;padding:6px 14px;background:#2e7d32;border-color:#2e7d32;font-weight:700" title="この月の按分後工賃を確定データとして保存し、月次明細・個人別明細・領収書・年度工賃・平均工賃月額へ反映します">✅ この月の工賃を確定</button>'
             : '') +
-          '</div>' +
           '</div>' +
           '<div id="w-prorate-status" style="margin-top:8px;font-size:12px;color:var(--sub)"></div>' +
           '</div>' +
@@ -9285,12 +9293,13 @@
     function getWageProrateConfig(ym) {
       if (window._wageProrateState[ym]) return window._wageProrateState[ym];
       var saved = (S.settings && S.settings['wageProrate_' + ym]) || (S.settings && S.settings['wageProrateDefault']);
-      var cfg = { revenue: 0, enabled: true };
+      var cfg = { revenue: 0, reserve: 0, enabled: true };
       if (saved) {
         try {
           var parsed = (typeof saved === 'string') ? JSON.parse(saved) : saved;
           if (parsed && typeof parsed === 'object') {
             cfg.revenue = Math.max(0, Number(parsed.revenue) || 0);
+            cfg.reserve = Math.max(0, Number(parsed.reserve) || 0);
             cfg.enabled = (parsed.enabled !== false);
           }
         } catch (e) { }
@@ -9353,11 +9362,13 @@
         try {
           var cfg = getWageProrateConfig(wM);
           var mKey = 'wageProrate_' + wM;
-          var val = JSON.stringify({ revenue: applied, enabled: cfg.enabled });
+          var val = JSON.stringify({ revenue: applied, reserve: cfg.reserve || 0, enabled: cfg.enabled });
           await gas('saveSetting', mKey, val);
           if (S.settings) S.settings[mKey] = val;
         } catch (e) { }
-        toast('🏦 売上管理の積立金残高（' + wM + '時点：¥' + applied.toLocaleString() + '）を工賃原資に反映しました！');
+        var curRes = (getWageProrateConfig(wM).reserve || 0);
+        var netDist = applied - curRes;
+        toast('🏦 積立金残高 ¥' + applied.toLocaleString() + (curRes > 0 ? (' − 留保 ¥' + curRes.toLocaleString() + ' ＝ 配分可能額 ¥' + Math.max(0, netDist).toLocaleString()) : '') + ' を反映しました！');
       } catch (e) {
         await cAlert('売上管理（積立金）の取得に失敗しました: ' + e);
       } finally {
@@ -9368,7 +9379,7 @@
     async function saveDefaultWageProrateConfig() {
       var cfg = getWageProrateConfig(wM);
       try {
-        var val = JSON.stringify({ revenue: cfg.revenue, enabled: cfg.enabled });
+        var val = JSON.stringify({ revenue: cfg.revenue || 0, reserve: cfg.reserve || 0, enabled: cfg.enabled });
         var mKey = 'wageProrate_' + wM;
         await Promise.all([
           gas('saveSetting', 'wageProrateDefault', val),
@@ -9384,7 +9395,7 @@
             delete window._wageProrateState[k];
           }
         });
-        toast('✅ 基本の工賃原資を ¥' + (cfg.revenue || 0).toLocaleString() + ' に保存しました（今後の未設定月に自動適用されます）');
+        toast('✅ 基本設定を保存しました（留保額: ¥' + (cfg.reserve || 0).toLocaleString() + ' ／ 今後の未設定月に自動適用されます）');
       } catch (e) {
         await cAlert('保存に失敗しました: ' + e);
       }
@@ -9397,6 +9408,18 @@
       cfg.revenue = num;
       if (!fromInput) {
         var inp = document.getElementById('w-rev-input');
+        if (inp) inp.value = num > 0 ? num : '';
+      }
+      renderWageCalcResult();
+    }
+
+    function setWageProrateReserve(val, fromInput) {
+      if (getConfirmedWageData(wM)) return;
+      var cfg = getWageProrateConfig(wM);
+      var num = Math.max(0, Math.floor(Number(val) || 0));
+      cfg.reserve = num;
+      if (!fromInput) {
+        var inp = document.getElementById('w-reserve-input');
         if (inp) inp.value = num > 0 ? num : '';
       }
       renderWageCalcResult();
@@ -9430,16 +9453,19 @@
       }
       var cfg = getWageProrateConfig(st.ym);
       var rev = Number(cfg.revenue) || 0;
+      var reserve = Number(cfg.reserve) || 0;
+      var effectiveRev = Math.max(0, rev - reserve);
       var totalGross = st.totalGross || 0;
       var totalAllocated = st.totalAllocated || totalGross;
-      var isOver = (rev > 0 && totalGross > rev);
+      var isOver = (effectiveRev > 0 && totalGross > effectiveRev);
       var isProrating = (cfg.enabled && isOver && totalGross > 0);
       var msg = fmtMonth(st.ym) + 'の工賃を確定データとして保存しますか？\n\n' +
         '・対象者: ' + st.data.length + '名\n' +
         '・工賃＋手当合計（控除前）: ¥' + totalGross.toLocaleString() + '\n' +
+        (rev > 0 ? '・積立金残高: ¥' + rev.toLocaleString() + (reserve > 0 ? ' ／ 留保額: ¥' + reserve.toLocaleString() + ' ／ 配分可能額: ¥' + effectiveRev.toLocaleString() : '') + '\n' : '') +
         (isProrating
-          ? '・生産活動売上（原資）: ¥' + rev.toLocaleString() + '\n・按分後工賃合計: ¥' + totalAllocated.toLocaleString() + '\n'
-          : (rev > 0 ? '・生産活動売上（原資）: ¥' + rev.toLocaleString() + '（原資範囲内）\n' : '')) +
+          ? '・按分後工賃合計: ¥' + totalAllocated.toLocaleString() + '\n'
+          : '') +
         '\n確定すると、月次工賃明細・個人別明細書・領収書・年度工賃支払明細書・平均工賃月額にこの金額が反映されます。';
       if (!await cConfirm(msg)) return;
       if (!lockUI('工賃を確定保存中...')) return;
@@ -9451,6 +9477,8 @@
           confirmedAt: new Date().toISOString(),
           confirmedBy: staff ? (staff.name || '') : '',
           revenue: rev,
+          reserve: reserve,
+          distributable: effectiveRev,
           prorateEnabled: !!cfg.enabled,
           isProrating: isProrating,
           prorateRatio: (isProrating && totalGross > 0) ? (rev / totalGross) : 1,
@@ -9764,16 +9792,31 @@
       if (!st || !st.data) return;
       var data = st.data;
       var confInfo = getConfirmedWageUserMap(st.ym);
-      var cfg = confInfo ? { revenue: confInfo.conf.revenue || 0, enabled: confInfo.conf.prorateEnabled !== false } : getWageProrateConfig(st.ym);
+      var cfg = confInfo ? { revenue: confInfo.conf.revenue || 0, reserve: confInfo.conf.reserve || 0, enabled: confInfo.conf.prorateEnabled !== false } : getWageProrateConfig(st.ym);
       var rev = Number(cfg.revenue) || 0;
+      var reserve = Number(cfg.reserve) || 0;
+      var netAvail = rev - reserve;
+      var effectiveRev = Math.max(0, netAvail);
+      var isUnderReserve = (rev > 0 && reserve > 0 && netAvail <= 0);
       var enabled = !!cfg.enabled;
+
+      var distEl = document.getElementById('w-distributable-val');
+      if (distEl) {
+        if (rev <= 0) {
+          distEl.innerHTML = '<span style="color:var(--sub)">未設定</span>';
+        } else if (isUnderReserve) {
+          distEl.innerHTML = '<span style="color:#c62828;font-weight:800">¥0</span> <span style="font-size:11px;color:#c62828;font-weight:600">（留保不足 -¥' + Math.abs(netAvail).toLocaleString() + '）</span>';
+        } else {
+          distEl.innerHTML = '<span style="color:#1b5e20;font-weight:800">¥' + effectiveRev.toLocaleString() + '</span>';
+        }
+      }
 
       var totalWage = data.reduce(function (s, d) { return s + Math.round(d.tW); }, 0);
       var totalBonus = data.reduce(function (s, d) { return s + d.bonus; }, 0);
       var totalGross = data.reduce(function (s, d) { return s + d.grossWage; }, 0);
-      var isOver = confInfo ? (rev > 0 && confInfo.conf.totalGross > rev) : (rev > 0 && totalGross > rev);
+      var isOver = confInfo ? (effectiveRev > 0 && confInfo.conf.totalGross > effectiveRev) : (effectiveRev > 0 && totalGross > effectiveRev);
       var isProrating = confInfo ? !!confInfo.conf.isProrating : (enabled && isOver && totalGross > 0);
-      var prorateRatio = confInfo ? (confInfo.conf.prorateRatio || 1) : ((isProrating && totalGross > 0) ? (rev / totalGross) : 1);
+      var prorateRatio = confInfo ? (confInfo.conf.prorateRatio || 1) : ((isProrating && totalGross > 0) ? (effectiveRev / totalGross) : 1);
 
       if (confInfo) {
         var cAllocSum = 0;
@@ -9798,7 +9841,7 @@
           d.prorateDiff = d.allocatedGross - d.grossWage;
           allocatedSum += d.allocatedGross;
         });
-        var rem = rev - allocatedSum;
+        var rem = effectiveRev - allocatedSum;
         if (rem > 0 && data.length > 0) {
           var maxUser = data.reduce(function (prev, curr) {
             return (curr.grossWage > prev.grossWage) ? curr : prev;
@@ -9834,29 +9877,32 @@
       // 原資・按分ステータスバー
       var statusEl = document.getElementById('w-prorate-status');
       if (statusEl) {
-        var covPct = rev > 0 ? (Math.round(totalGross / rev * 1000) / 10) : 0;
-        var allocPct = (isProrating && totalGross > 0) ? (Math.round(rev / totalGross * 1000) / 10) : 100;
+        var covPct = effectiveRev > 0 ? (Math.round(totalGross / effectiveRev * 1000) / 10) : 0;
+        var allocPct = (isProrating && totalGross > 0) ? (Math.round(effectiveRev / totalGross * 1000) / 10) : 100;
+        var resNote = reserve > 0 ? ('（積立金 ¥' + rev.toLocaleString() + ' − 留保 ¥' + reserve.toLocaleString() + '）') : '';
         if (rev <= 0) {
-          statusEl.innerHTML = '<span style="background:#f1f3f5;color:#666;padding:2px 8px;border-radius:10px;font-weight:700">原資未設定（通常計算）</span> <span style="margin-left:6px">生産活動売上（工賃原資）を入力すると、工賃＋手当合計（控除前 ¥' + totalGross.toLocaleString() + '）が超過した際に自動で按分配分されます。</span>';
+          statusEl.innerHTML = '<span style="background:#f1f3f5;color:#666;padding:2px 8px;border-radius:10px;font-weight:700">原資未設定（通常計算）</span> <span style="margin-left:6px">「🏦 積立金から取得」または金額を入力し、留保額を設定すると配分可能額（積立金−留保額）で自動按分されます。</span>';
+        } else if (isUnderReserve) {
+          statusEl.innerHTML = '<span style="background:#fff3e0;color:#e65100;padding:2px 8px;border-radius:10px;font-weight:700">⚠️ 留保額割れ（不足 -¥' + Math.abs(netAvail).toLocaleString() + '）</span> <span style="margin-left:6px">積立金 ¥' + rev.toLocaleString() + ' − 留保 ¥' + reserve.toLocaleString() + ' ＝ 配分可能額 ¥0 のため、現在は通常計算（¥' + totalGross.toLocaleString() + '）を表示しています。</span>';
         } else if (!isOver) {
-          statusEl.innerHTML = '<span style="background:#e8f5e9;color:#2e7d32;padding:2px 8px;border-radius:10px;font-weight:700">✅ 原資範囲内（余力 +¥' + (rev - totalGross).toLocaleString() + '）</span> <span style="margin-left:6px">工賃＋手当合計（控除前）¥' + totalGross.toLocaleString() + ' ／ 原資 ¥' + rev.toLocaleString() + '（充当率 ' + covPct + '%）</span>';
+          statusEl.innerHTML = '<span style="background:#e8f5e9;color:#2e7d32;padding:2px 8px;border-radius:10px;font-weight:700">✅ 配分可能額範囲内（余力 +¥' + (effectiveRev - totalGross).toLocaleString() + '）</span> <span style="margin-left:6px">工賃＋手当合計（控除前）¥' + totalGross.toLocaleString() + ' ／ 配分可能額 ¥' + effectiveRev.toLocaleString() + resNote + '（充当率 ' + covPct + '%）</span>';
         } else if (isProrating) {
-          statusEl.innerHTML = '<span style="background:#ffebee;color:#c62828;padding:2px 8px;border-radius:10px;font-weight:700">⚠️ 売上超過 -¥' + (totalGross - rev).toLocaleString() + ' → 按分配分中（按分率 ' + allocPct + '%）</span> <span style="margin-left:6px">工賃＋手当合計（控除前）¥' + totalGross.toLocaleString() + ' → 按分後 ¥' + st.totalAllocated.toLocaleString() + '（差額 -¥' + Math.abs(totalProrateDiff).toLocaleString() + '）</span>';
+          statusEl.innerHTML = '<span style="background:#ffebee;color:#c62828;padding:2px 8px;border-radius:10px;font-weight:700">⚠️ 配分可能額超過 -¥' + (totalGross - effectiveRev).toLocaleString() + ' → 按分配分中（按分率 ' + allocPct + '%）</span> <span style="margin-left:6px">工賃＋手当合計（控除前）¥' + totalGross.toLocaleString() + ' → 按分後 ¥' + st.totalAllocated.toLocaleString() + resNote + '（差額 -¥' + Math.abs(totalProrateDiff).toLocaleString() + '）</span>';
         } else {
-          statusEl.innerHTML = '<span style="background:#fff3e0;color:#e65100;padding:2px 8px;border-radius:10px;font-weight:700">⚠️ 売上超過 -¥' + (totalGross - rev).toLocaleString() + '（按分OFF）</span> <span style="margin-left:6px">チェックをONにすると原資 ¥' + rev.toLocaleString() + ' 内に自動按分されます。</span>';
+          statusEl.innerHTML = '<span style="background:#fff3e0;color:#e65100;padding:2px 8px;border-radius:10px;font-weight:700">⚠️ 配分可能額超過 -¥' + (totalGross - effectiveRev).toLocaleString() + '（按分OFF）</span> <span style="margin-left:6px">チェックをONにすると配分可能額 ¥' + effectiveRev.toLocaleString() + ' 内に自動按分されます。</span>';
         }
       }
 
       // KPIカード
       var stEl = document.getElementById('w-st');
       if (stEl) {
-        var allocPctStr = (isProrating && totalGross > 0) ? (Math.round(rev / totalGross * 1000) / 10) + '%' : '100%';
+        var allocPctStr = (isProrating && totalGross > 0) ? (Math.round(effectiveRev / totalGross * 1000) / 10) + '%' : '100%';
         stEl.innerHTML =
           '<div class="stat"><div class="stat-l">対象者</div><div class="stat-v">' + data.length + '</div></div>' +
           '<div class="stat" style="border-color:#1565c0"><div class="stat-l">総時間</div><div class="stat-v" style="color:#1565c0">' + th.toFixed(1) + 'h</div></div>' +
           '<div class="stat" style="border-color:var(--acc)"><div class="stat-l">工賃額</div><div class="stat-v" style="color:var(--acc)">¥' + totalWage.toLocaleString() + '</div></div>' +
           '<div class="stat" style="border-color:var(--grn)"><div class="stat-l">🎁 手当合計</div><div class="stat-v" style="color:var(--grn)">¥' + totalBonus.toLocaleString() + '</div></div>' +
-          (isProrating ? '<div class="stat" style="border-color:#c62828"><div class="stat-l">⚖️ 按分調整額</div><div class="stat-v" style="color:#c62828">-¥' + Math.abs(totalProrateDiff).toLocaleString() + '</div><div class="stat-s">原資 ¥' + rev.toLocaleString() + ' (按分率 ' + allocPctStr + ')</div></div>' : '') +
+          (isProrating ? '<div class="stat" style="border-color:#c62828"><div class="stat-l">⚖️ 按分調整額</div><div class="stat-v" style="color:#c62828">-¥' + Math.abs(totalProrateDiff).toLocaleString() + '</div><div class="stat-s">配分可能額 ¥' + effectiveRev.toLocaleString() + ' (按分率 ' + allocPctStr + ')</div></div>' : '') +
           '<div class="stat" style="border-color:#2e7d32"><div class="stat-l">💵 交通費(現金)</div><div class="stat-v" style="color:#2e7d32">¥' + totalTrans.toLocaleString() + '</div></div>' +
           '<div class="stat" style="border-color:#c62828"><div class="stat-l">🍱弁当控除</div><div class="stat-v" style="color:#c62828">-¥' + totalBento.toLocaleString() + '</div><div class="stat-s">全' + totalBentoAll + '食 (控除対象)</div></div>' +
           (totalCopay > 0 ? '<div class="stat" style="border-color:#b71c1c"><div class="stat-l">👤自己負担控除</div><div class="stat-v" style="color:#b71c1c">-¥' + totalCopay.toLocaleString() + '</div></div>' : '') +
