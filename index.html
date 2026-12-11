@@ -9457,7 +9457,7 @@
       var effectiveRev = Math.max(0, rev - reserve);
       var totalGross = st.totalGross || 0;
       var totalAllocated = st.totalAllocated || totalGross;
-      var isOver = (effectiveRev > 0 && totalGross > effectiveRev);
+      var isOver = (rev > 0 && totalGross > effectiveRev);
       var isProrating = (cfg.enabled && isOver && totalGross > 0);
       var msg = fmtMonth(st.ym) + 'の工賃を確定データとして保存しますか？\n\n' +
         '・対象者: ' + st.data.length + '名\n' +
@@ -9814,9 +9814,9 @@
       var totalWage = data.reduce(function (s, d) { return s + Math.round(d.tW); }, 0);
       var totalBonus = data.reduce(function (s, d) { return s + d.bonus; }, 0);
       var totalGross = data.reduce(function (s, d) { return s + d.grossWage; }, 0);
-      var isOver = confInfo ? (effectiveRev > 0 && confInfo.conf.totalGross > effectiveRev) : (effectiveRev > 0 && totalGross > effectiveRev);
+      var isOver = confInfo ? (rev > 0 && confInfo.conf.totalGross > effectiveRev) : (rev > 0 && totalGross > effectiveRev);
       var isProrating = confInfo ? !!confInfo.conf.isProrating : (enabled && isOver && totalGross > 0);
-      var prorateRatio = confInfo ? (confInfo.conf.prorateRatio || 1) : ((isProrating && totalGross > 0) ? (effectiveRev / totalGross) : 1);
+      var prorateRatio = confInfo ? (confInfo.conf.prorateRatio !== undefined ? confInfo.conf.prorateRatio : 1) : ((isProrating && totalGross > 0) ? (effectiveRev / totalGross) : 1);
 
       if (confInfo) {
         var cAllocSum = 0;
@@ -9882,8 +9882,8 @@
         var resNote = reserve > 0 ? ('（積立金 ¥' + rev.toLocaleString() + ' − 留保 ¥' + reserve.toLocaleString() + '）') : '';
         if (rev <= 0) {
           statusEl.innerHTML = '<span style="background:#f1f3f5;color:#666;padding:2px 8px;border-radius:10px;font-weight:700">原資未設定（通常計算）</span> <span style="margin-left:6px">「🏦 積立金から取得」または金額を入力し、留保額を設定すると配分可能額（積立金−留保額）で自動按分されます。</span>';
-        } else if (isUnderReserve) {
-          statusEl.innerHTML = '<span style="background:#fff3e0;color:#e65100;padding:2px 8px;border-radius:10px;font-weight:700">⚠️ 留保額割れ（不足 -¥' + Math.abs(netAvail).toLocaleString() + '）</span> <span style="margin-left:6px">積立金 ¥' + rev.toLocaleString() + ' − 留保 ¥' + reserve.toLocaleString() + ' ＝ 配分可能額 ¥0 のため、現在は通常計算（¥' + totalGross.toLocaleString() + '）を表示しています。</span>';
+        } else if (isUnderReserve && !isProrating) {
+          statusEl.innerHTML = '<span style="background:#fff3e0;color:#e65100;padding:2px 8px;border-radius:10px;font-weight:700">⚠️ 留保額割れ（不足 -¥' + Math.abs(netAvail).toLocaleString() + '・按分OFF）</span> <span style="margin-left:6px">積立金 ¥' + rev.toLocaleString() + ' − 留保 ¥' + reserve.toLocaleString() + ' ＝ 配分可能額 ¥0（チェックONで配分可能額 ¥0 に按分されます）。</span>';
         } else if (!isOver) {
           statusEl.innerHTML = '<span style="background:#e8f5e9;color:#2e7d32;padding:2px 8px;border-radius:10px;font-weight:700">✅ 配分可能額範囲内（余力 +¥' + (effectiveRev - totalGross).toLocaleString() + '）</span> <span style="margin-left:6px">工賃＋手当合計（控除前）¥' + totalGross.toLocaleString() + ' ／ 配分可能額 ¥' + effectiveRev.toLocaleString() + resNote + '（充当率 ' + covPct + '%）</span>';
         } else if (isProrating) {
