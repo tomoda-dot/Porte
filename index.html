@@ -7090,7 +7090,7 @@ function calcUserStopSubtext(r, index, totalStops, u) {
 }
 
 // ═══ BMI測定管理 ═══
-var _bmiYm = nowYM(), _bmiMealOnly = true, _bmiSearch = '', _bmiRecords = [], _bmiAllRecords = [];
+var _bmiYm = nowYM(), _bmiMealOnly = true, _bmiSearch = '', _bmiRecords = [], _bmiAllRecords = [], _bmiAteLunchMap = {};
 
 function _getBmiPrevYm(ym) {
   var p = String(ym || nowYM()).split('-');
@@ -7125,6 +7125,8 @@ function _getBmiStatusPill(bmi) {
 
 function _isMealAdditionTarget(u, dateOrYm) {
   if (!u) return false;
+  var targetYm = (dateOrYm && String(dateOrYm).length >= 7) ? String(dateOrYm).slice(0, 7) : _bmiYm;
+  if (targetYm === _bmiYm && _bmiAteLunchMap && _bmiAteLunchMap[String(u.id)]) return true;
   var targetDate = (dateOrYm && String(dateOrYm).length >= 7) ? (String(dateOrYm).length === 7 ? dateOrYm + '-01' : dateOrYm) : (_bmiYm ? _bmiYm + '-01' : today());
   var effU = (typeof getUserScheduleForDate === 'function') ? Object.assign({}, u, getUserScheduleForDate(u, targetDate)) : u;
   var bento = String(effU.bento || '').trim();
@@ -7140,11 +7142,30 @@ function _isMealAdditionTarget(u, dateOrYm) {
 async function renderBmi(c) {
   showLoading(c, 'BMI測定データを読み込み中...');
   try {
-    _bmiRecords = await gas('getBmiRecords', _bmiYm) || [];
-    _bmiAllRecords = await gas('getBmiRecords', '') || [];
+    var bmiRes = await Promise.all([
+      gas('getBmiRecords', _bmiYm).catch(function(){ return []; }),
+      gas('getBmiRecords', '').catch(function(){ return []; }),
+      cachedGas('getAttendance', _bmiYm).catch(function(){ return []; })
+    ]);
+    _bmiRecords = bmiRes[0] || [];
+    _bmiAllRecords = bmiRes[1] || [];
+    var monthAtt = bmiRes[2] || [];
+    _bmiAteLunchMap = {};
+    var offStatuses = ['欠席','体調不良','通院','調整休','お休み','公休','無断欠席','予定'];
+    monthAtt.forEach(function(a) {
+      if (!a || !a.userId) return;
+      if (offStatuses.indexOf(a.status) >= 0) return;
+      var uObj = S.users.find(function(x) { return String(x.id) === String(a.userId); });
+      var sc = (uObj && typeof getUserScheduleForDate === 'function') ? getUserScheduleForDate(uObj, a.date) : (uObj || {});
+      var bVal = (a.bento !== undefined && a.bento !== null && String(a.bento).trim() !== '') ? String(a.bento).trim() : String(sc.bento || '').trim();
+      if (bVal && bVal !== 'なし' && bVal !== '0' && bVal !== 'false') {
+        _bmiAteLunchMap[String(a.userId)] = true;
+      }
+    });
   } catch (e) {
     _bmiRecords = [];
     _bmiAllRecords = [];
+    _bmiAteLunchMap = {};
   }
   _drawBmiView(c);
 }
@@ -7153,7 +7174,7 @@ function _drawBmiView(c) {
   if (!c) c = document.getElementById('content');
   if (!c) return;
 
-  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm); });
+  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm) || !!_bmiAteLunchMap[String(u.id)]; });
 
   // フィルタ処理
   var targetUsers = activeUsers.filter(function(u) {
@@ -7333,7 +7354,7 @@ function copyPrevBmiToModal(userId) {
 
 async function copyPrevMonthBmiBatch() {
   var prevYm = _getBmiPrevYm(_bmiYm);
-  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm); });
+  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm) || !!_bmiAteLunchMap[String(u.id)]; });
   var targetUsers = activeUsers.filter(function(u) {
     if (_bmiMealOnly && !_isMealAdditionTarget(u, _bmiYm)) return false;
     return true;
@@ -7491,7 +7512,7 @@ function openBmiHistoryModal(userId) {
 }
 
 function printBmiReport() {
-  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm); });
+  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm) || !!_bmiAteLunchMap[String(u.id)]; });
   var targetUsers = activeUsers.filter(function(u) {
     if (_bmiMealOnly && !_isMealAdditionTarget(u, _bmiYm)) return false;
     return true;
@@ -7538,7 +7559,7 @@ function printBmiReport() {
 }
 
 function exportBmiCSV() {
-  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm); });
+  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm) || !!_bmiAteLunchMap[String(u.id)]; });
   var targetUsers = activeUsers.filter(function(u) {
     if (_bmiMealOnly && !_isMealAdditionTarget(u, _bmiYm)) return false;
     return true;
