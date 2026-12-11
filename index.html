@@ -2425,7 +2425,7 @@ async function applyTemplate(){
 }
 
 // ═══ 利用者管理（参考画面準拠） ═══
-var uFilter='all',uKana='',uSearch='',uStaff='';
+var uFilter='active',uKana='',uSearch='',uStaff='';
 function renderUsers(c){
   var all=S.users.length,act=S.users.filter(function(u){return !isUserEndedNow(u);}).length,end=S.users.filter(function(u){return isUserEndedNow(u);}).length;
   c.innerHTML='<div class="hd-row"><h2>👥 利用者一覧</h2><button class="bp" onclick="openUserModal()">＋ 利用者登録</button></div>'+
@@ -3062,7 +3062,7 @@ function openUserModal(u, isTabSwitch){
   // 左サイドバー（利用者リスト）
   var sidebar='<div style="width:200px;flex-shrink:0;background:#fff;border-right:1px solid #e0d6cf;overflow-y:auto;max-height:calc(100vh - 60px);position:sticky;top:0">';
   // ステータスフィルタ（状態保持）
-  var sf=window._ueStatusFilter||'all';
+  var sf=window._ueStatusFilter||'active';
   sidebar+='<div style="padding:6px;border-bottom:1px solid #eee;display:flex;flex-wrap:wrap;gap:2px">';
   [['all','すべて'],['active','利用中'],['ended','利用終了']].forEach(function(f){
     sidebar+='<button class="ue-filter-btn" onclick="ueFilter(\''+f[0]+'\')" style="font-size:10px;padding:2px 6px;border:1px solid #ddd;border-radius:4px;background:'+(sf===f[0]?'#5d4037':'#fff')+';color:'+(sf===f[0]?'#fff':'#333')+';cursor:pointer">'+f[1]+'</button>';
@@ -5481,7 +5481,7 @@ function filterUserList(){
     var furi=(el.getAttribute('data-furi')||'').toLowerCase();
     var matchText=!q||name.indexOf(q)>=0||furi.indexOf(q)>=0;
     // ステータスフィルタ
-    var sf=window._ueStatusFilter||'all';
+    var sf=window._ueStatusFilter||'active';
     var st=el.getAttribute('data-status');
     var matchStatus=sf==='all'||(sf===st);
     // あかさたなフィルタ
