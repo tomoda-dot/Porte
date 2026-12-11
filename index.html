@@ -8832,7 +8832,8 @@ function renderWageCalcResult(){
   }
 
   // 一覧テーブル
-  var colSpan = isProrating ? 11 : 9;
+  var showProrateCols = (rev > 0) || isProrating;
+  var colSpan = showProrateCols ? 11 : 9;
   var tblEl = document.getElementById('w-tbl');
   if(!tblEl) return;
   tblEl.innerHTML = data.length===0 ? '<p style="color:var(--sub);padding:20px;text-align:center">記録なし</p>' :
@@ -8842,7 +8843,7 @@ function renderWageCalcResult(){
       '<th style="padding:10px 4px;text-align:center;width:50px">時間</th>'+
       '<th style="padding:10px 8px;text-align:right;width:70px">工賃</th>'+
       '<th style="padding:10px 8px;text-align:right;width:70px">手当</th>'+
-      (isProrating ? '<th style="padding:10px 8px;text-align:right;width:75px;color:#c62828">按分調整</th><th style="padding:10px 8px;text-align:right;width:85px;background:#eef7ee;color:#1b5e20">按分後工賃</th>' : '')+
+      (showProrateCols ? '<th style="padding:10px 8px;text-align:right;width:75px;color:#c62828">按分調整</th><th style="padding:10px 8px;text-align:right;width:85px;background:#eef7ee;color:#1b5e20">按分後工賃</th>' : '')+
       '<th style="padding:10px 8px;text-align:right;width:65px">弁当代</th>'+
       '<th style="padding:10px 8px;text-align:right;width:75px">自己負担</th>'+
       '<th style="padding:10px 8px;text-align:right;width:80px">交通費(現金)</th>'+
@@ -8864,8 +8865,8 @@ function renderWageCalcResult(){
       row+='<td style="padding:10px 4px;text-align:center;border-bottom:1px solid #eee">'+d.tH.toFixed(1)+'h</td>';
       row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee">¥'+Math.round(d.tW).toLocaleString()+'</td>';
       row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee">'+(d.bonus>0?'<span style="color:var(--grn);font-weight:700">¥'+d.bonus.toLocaleString()+'</span>':'<span style="color:#ccc">−</span>')+'</td>';
-      if(isProrating){
-        row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee;color:'+(d.prorateDiff<0?'#c62828':'#666')+'">'+(d.prorateDiff<0?'-¥'+Math.abs(d.prorateDiff).toLocaleString():'−')+'</td>';
+      if(showProrateCols){
+        row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee;color:'+(d.prorateDiff<0?'#c62828':'#888')+'">'+(d.prorateDiff<0?'-¥'+Math.abs(d.prorateDiff).toLocaleString():'−')+'</td>';
         row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee;font-weight:700;color:#1b5e20;background:#f4fbf4">¥'+d.allocatedGross.toLocaleString()+'</td>';
       }
       row+='<td style="padding:10px 8px;text-align:right;border-bottom:1px solid #eee">'+(d.bd>0?'<span style="color:#c62828">-¥'+d.bd.toLocaleString()+'</span>':'<span style="color:#ccc">−</span>')+'</td>';
@@ -8948,7 +8949,7 @@ function renderWageCalcResult(){
     '<td style="padding:12px 4px;text-align:center">'+th.toFixed(1)+'h</td>'+
     '<td style="padding:12px 8px;text-align:right;font-size:13px">¥'+totalWage.toLocaleString()+'</td>'+
     '<td style="padding:12px 8px;text-align:right;color:var(--grn);font-size:13px">¥'+totalBonus.toLocaleString()+'</td>'+
-    (isProrating ? '<td style="padding:12px 8px;text-align:right;color:#c62828;font-size:13px">-¥'+Math.abs(totalProrateDiff).toLocaleString()+'</td><td style="padding:12px 8px;text-align:right;color:#1b5e20;background:#eef7ee;font-size:13px">¥'+st.totalAllocated.toLocaleString()+'</td>' : '')+
+    (showProrateCols ? '<td style="padding:12px 8px;text-align:right;color:'+(totalProrateDiff<0?'#c62828':'#888')+';font-size:13px">'+(totalProrateDiff<0?'-¥'+Math.abs(totalProrateDiff).toLocaleString():'¥0')+'</td><td style="padding:12px 8px;text-align:right;color:#1b5e20;background:#eef7ee;font-size:13px">¥'+st.totalAllocated.toLocaleString()+'</td>' : '')+
     '<td style="padding:12px 8px;text-align:right;color:#c62828">'+(totalBento>0?'-¥'+totalBento.toLocaleString():'¥0')+'</td>'+
     '<td style="padding:12px 8px;text-align:right;color:#b71c1c">'+(totalCopay>0?'-¥'+totalCopay.toLocaleString():'¥0')+'</td>'+
     '<td style="padding:12px 8px;text-align:right;color:#2e7d32">¥'+totalTrans.toLocaleString()+'</td>'+
