@@ -12342,6 +12342,40 @@
         '      </div>' +
         '    </div>' +
         '  </form>' +
+        (function () {
+          var sorted = (monthlyList || []).slice().sort(function (a, b) { return String(b.ym || '').localeCompare(String(a.ym || '')); });
+          var th = '<div style="margin-top:14px"><div style="font-size:12px;font-weight:700;color:var(--pri);margin-bottom:6px">📋 保存済みの月次点検履歴（' + esc(curYear) + '年：' + sorted.length + '件）</div>';
+          if (sorted.length === 0) {
+            return th + '<div style="font-size:11.5px;color:var(--sub);padding:10px 12px;background:#faf8f5;border:1px dashed var(--bdr);border-radius:8px">まだ保存された月次点検記録はありません。上の「💾 月次点検を保存」を押すとここに一覧表示されます。</div></div>';
+          }
+          th += '<div class="tbl-wrap"><table style="width:100%;font-size:11.5px;border-collapse:collapse"><thead><tr style="background:#f5f0ea;text-align:center">' +
+            '<th style="padding:6px;border:1px solid #ddd;width:82px">対象月</th>' +
+            '<th style="padding:6px;border:1px solid #ddd;width:64px">日常記録</th>' +
+            '<th style="padding:6px;border:1px solid #ddd;width:64px">製造出荷</th>' +
+            '<th style="padding:6px;border:1px solid #ddd;width:64px">異常記録</th>' +
+            '<th style="padding:6px;border:1px solid #ddd;width:64px">衛生教育</th>' +
+            '<th style="padding:6px;border:1px solid #ddd;width:64px">設備防虫</th>' +
+            '<th style="padding:6px;border:1px solid #ddd">改善事項・振り返り</th>' +
+            '<th style="padding:6px;border:1px solid #ddd;width:86px">確認日</th>' +
+            '<th style="padding:6px;border:1px solid #ddd;width:90px">責任者</th>' +
+            '</tr></thead><tbody>';
+          sorted.forEach(function (m) {
+            var isCur = (m.ym === _haccpMonth);
+            var mk = function (v) { return v === '不良' ? '<span style="color:#c62828;font-weight:700">不良</span>' : '<span style="color:#2e7d32;font-weight:700">良</span>'; };
+            th += '<tr style="' + (isCur ? 'background:#f0f7f1;font-weight:600' : '') + '">' +
+              '<td style="padding:6px;border:1px solid #ddd;text-align:center;font-weight:700">' + esc(m.ym) + '</td>' +
+              '<td style="padding:6px;border:1px solid #ddd;text-align:center">' + mk(m.dailyCheck) + '</td>' +
+              '<td style="padding:6px;border:1px solid #ddd;text-align:center">' + mk(m.mfgCheck) + '</td>' +
+              '<td style="padding:6px;border:1px solid #ddd;text-align:center">' + mk(m.incidentCheck) + '</td>' +
+              '<td style="padding:6px;border:1px solid #ddd;text-align:center">' + mk(m.eduCheck) + '</td>' +
+              '<td style="padding:6px;border:1px solid #ddd;text-align:center">' + mk(m.pestControlCheck) + '</td>' +
+              '<td style="padding:6px;border:1px solid #ddd">' + esc(m.reflection || '−') + '</td>' +
+              '<td style="padding:6px;border:1px solid #ddd;text-align:center">' + esc(m.checkDate || '-') + '</td>' +
+              '<td style="padding:6px;border:1px solid #ddd;text-align:center">' + esc(m.managerName || '-') + '</td>' +
+              '</tr>';
+          });
+          return th + '</tbody></table></div></div>';
+        })() +
         '</div>';
 
       // 3. 異常・是正記録（エクセル画像3の下段）
@@ -12394,28 +12428,35 @@
       container.innerHTML = h;
     }
 
+    function el(id) { return document.getElementById(id); }
+
     async function saveHaccpMonthlyRecordForm() {
-      var curYear = _haccpMonth.slice(0, 4);
-      var record = {
-        ym: _haccpMonth,
-        dailyCheck: el('hm-daily').value,
-        mfgCheck: el('hm-mfg').value,
-        incidentCheck: el('hm-inc').value,
-        eduCheck: el('hm-edu').value,
-        pestControlCheck: el('hm-pest').value,
-        reflection: el('hm-reflection').value,
-        checkDate: el('hm-date').value,
-        managerName: el('hm-manager').value
-      };
+      try {
+        var curYear = _haccpMonth.slice(0, 4);
+        var record = {
+          ym: _haccpMonth,
+          dailyCheck: el('hm-daily').value,
+          mfgCheck: el('hm-mfg').value,
+          incidentCheck: el('hm-inc').value,
+          eduCheck: el('hm-edu').value,
+          pestControlCheck: el('hm-pest').value,
+          reflection: el('hm-reflection').value,
+          checkDate: el('hm-date').value,
+          managerName: el('hm-manager').value
+        };
 
-      var key = 'haccp_monthly_' + curYear;
-      var list = await getHaccpJson(key, []);
-      var idx = list.findIndex(function (x) { return x.ym === record.ym; });
-      if (idx >= 0) list[idx] = record;
-      else list.push(record);
-      await saveHaccpJson(key, list);
+        var key = 'haccp_monthly_' + curYear;
+        var list = await getHaccpJson(key, []);
+        var idx = list.findIndex(function (x) { return x.ym === record.ym; });
+        if (idx >= 0) list[idx] = record;
+        else list.push(record);
+        await saveHaccpJson(key, list);
 
-      toast('✅ ' + _haccpMonth + '度の月次点検記録を保存しました！');
+        toast('✅ ' + _haccpMonth + '度の月次点検記録を保存しました！');
+        renderHaccp(document.getElementById('content'));
+      } catch (e) {
+        await cAlert('月次点検の保存に失敗しました: ' + e);
+      }
     }
 
     // ─── モーダル編集（日常衛生 / 焙煎ロット / 異常是正） ─────────
