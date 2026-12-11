@@ -7153,7 +7153,7 @@ function _drawBmiView(c) {
   if (!c) c = document.getElementById('content');
   if (!c) return;
 
-  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm + '-31'); });
+  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm); });
 
   // フィルタ処理
   var targetUsers = activeUsers.filter(function(u) {
@@ -7333,7 +7333,7 @@ function copyPrevBmiToModal(userId) {
 
 async function copyPrevMonthBmiBatch() {
   var prevYm = _getBmiPrevYm(_bmiYm);
-  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm + '-31'); });
+  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm); });
   var targetUsers = activeUsers.filter(function(u) {
     if (_bmiMealOnly && !_isMealAdditionTarget(u, _bmiYm)) return false;
     return true;
@@ -7491,7 +7491,7 @@ function openBmiHistoryModal(userId) {
 }
 
 function printBmiReport() {
-  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm + '-01'); });
+  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm); });
   var targetUsers = activeUsers.filter(function(u) {
     if (_bmiMealOnly && !_isMealAdditionTarget(u, _bmiYm)) return false;
     return true;
@@ -7538,7 +7538,7 @@ function printBmiReport() {
 }
 
 function exportBmiCSV() {
-  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm + '-01'); });
+  var activeUsers = S.users.filter(function(u) { return isUserActive(u, _bmiYm); });
   var targetUsers = activeUsers.filter(function(u) {
     if (_bmiMealOnly && !_isMealAdditionTarget(u, _bmiYm)) return false;
     return true;
@@ -14595,7 +14595,7 @@ function renderSTbl(){
   document.getElementById('st-tb').innerHTML=rows;
 }
 function _staffRow(s,isRetired){
-  var cnt=S.users.filter(function(u){return u.staffId===s.id;}).length;
+  var cnt=S.users.filter(function(u){return u.staffId===s.id&&!isUserEndedNow(u);}).length;
   var st=isRetired?'opacity:0.5':'';
   var quals=[];try{quals=JSON.parse(s.qualifications||'[]');}catch(e){}
   var td=today();
@@ -17033,7 +17033,7 @@ function loadUserSurveyView(){
 }
 function openSurveyInputForm(){
   var el=document.getElementById('surv-area');if(!el)return;
-  var uOpts='<option value="無記名">無記名</option>'+S.users.filter(function(u){return!u.userStatus||u.userStatus==='利用中';}).map(function(u){return'<option value="'+esc(u.name)+'">'+esc(u.name)+'</option>';}).join('');
+  var uOpts='<option value="無記名">無記名</option>'+S.users.filter(function(u){return isUserActive(u);}).map(function(u){return'<option value="'+esc(u.name)+'">'+esc(u.name)+'</option>';}).join('');
   var h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><h3 style="margin:0">📝 回収アンケートの入力</h3><button class="bg" onclick="loadUserSurveyView()" style="font-size:12px">← 一覧に戻る</button></div>';
   h+='<div class="grid2"><div class="field"><label>回収日</label><input type="date" id="sa-date" value="'+today()+'" style="width:100%"></div>';
   h+='<div class="field"><label>お名前（無記名可）</label><select id="sa-resp" style="width:100%">'+uOpts+'</select></div></div>';
@@ -17174,7 +17174,7 @@ function renderWageInterview(c){
 function loadWageInterviewList(){
   var el=document.getElementById('wi-area');if(!el)return;
   var ym=_wiMonth||today().slice(0,7);
-  var activeUsers=S.users.filter(function(u){return!u.userStatus||u.userStatus==='利用中';});
+  var activeUsers=S.users.filter(function(u){return isUserActive(u,ym);});
   var monthRecs=_wiData.filter(function(r){return r.ym===ym;});
 
   var h='<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">';
